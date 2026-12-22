@@ -40,7 +40,7 @@ PLA_RHO_T_MM3 = 1.24e-9
 PLA_SIG_XY = 45.0
 PLA_SIG_Z = 15.0
 
-AUW_KG = 0.11868  # v1.3 real STL sum AUW incl. TP4056 + switch + extra wires (118.68 g)
+AUW_KG = 0.12427  # v1.3.1 reinforced real STL sum AUW incl. TP4056 + switch + extra wires (124.27 g)
 G_ACC = 9.81
 
 

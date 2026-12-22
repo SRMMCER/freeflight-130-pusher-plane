@@ -264,9 +264,10 @@ def make_flush_te(span: float, taper_tip: float = 1.0, cap_w: float = 2.8, lip_t
     return union_all([lip, foot])
 
 
-def make_flat_cambered_rib(thickness_y: float, taper: float = 1.0, y_pos: float = 0.0, flare_mode: str = "both", flare_w: float = 0.70, arch_keep: float = 1.85, bot_keep: float = 0.95) -> m3d.Manifold:
+def make_flat_cambered_rib(thickness_y: float, taper: float = 1.0, y_pos: float = 0.0, flare_mode: str = "both", flare_w: float = 0.70, arch_keep: float = 1.85, bot_keep: float = 0.95, hollow: bool = True) -> m3d.Manifold:
     """
-    Hollow-truss cambered wing rib sitting flat on Z = 0 with stepped upper newspaper gluing cap!
+    Cambeed wing rib sitting flat on Z = 0 with stepped upper newspaper gluing cap!
+    hollow=False produces a solid load-bearing splice end-rib (used behind wing plug tenons & sockets).
     flare_mode:
       - 'both': middle rib flares +flare_w each side (2.20 mm for main / 1.50 mm for intermediate)
       - 'pos' : y=0 end rib flares ONLY toward +Y -> flush mating face at Y=0, 1.50 mm cap
@@ -276,16 +277,17 @@ def make_flat_cambered_rib(thickness_y: float, taper: float = 1.0, y_pos: float 
     z_tops = [wing_top_z(float(x), taper) for x in xs]
     base_poly = cs_from_poly([(float(x), z) for x, z in zip(xs, z_tops)] + [(WING_CHORD, 0.0), (0.0, 0.0)])
 
-    # Cut 2 hollow-truss windows through the rib belly
-    rib_holes: List[m3d.CrossSection] = []
-    for bx0, bx1 in [(12.0, 36.0), (48.0, 98.0)]:
-        bxs = [float(x) for x in np.linspace(bx0, bx1, 13) if wing_top_z(float(x), taper) - arch_keep >= bot_keep + 0.85]
-        if len(bxs) >= 2 and (bxs[-1] - bxs[0]) >= 8.0:
-            hole_top = [(x, wing_top_z(x, taper) - arch_keep) for x in bxs]
-            hole_bot = [(x, bot_keep) for x in reversed(bxs)]
-            rib_holes.append(cs_from_poly(hole_top + hole_bot))
-    if rib_holes:
-        base_poly = m3d.CrossSection.batch_boolean([base_poly] + rib_holes, m3d.OpType.Subtract)
+    # Cut 2 hollow-truss windows through the rib belly (skipped for solid splice end-ribs!)
+    if hollow:
+        rib_holes: List[m3d.CrossSection] = []
+        for bx0, bx1 in [(12.0, 36.0), (48.0, 98.0)]:
+            bxs = [float(x) for x in np.linspace(bx0, bx1, 13) if wing_top_z(float(x), taper) - arch_keep >= bot_keep + 0.85]
+            if len(bxs) >= 2 and (bxs[-1] - bxs[0]) >= 8.0:
+                hole_top = [(x, wing_top_z(x, taper) - arch_keep) for x in bxs]
+                hole_bot = [(x, bot_keep) for x in reversed(bxs)]
+                rib_holes.append(cs_from_poly(hole_top + hole_bot))
+        if rib_holes:
+            base_poly = m3d.CrossSection.batch_boolean([base_poly] + rib_holes, m3d.OpType.Subtract)
 
     parts = [base_poly.extrude(thickness_y).rotate([90.0, 0.0, 0.0]).translate([0.0, y_pos + thickness_y, 0.0])]
 
@@ -362,7 +364,7 @@ WING_TENON_GAP = 0.22
 
 def outer_tenon_y_shift() -> float:
     """Exact Y shift added by ground_to_zero() to 03a/03b due to -DIHEDRAL_DEG rotated male tenons."""
-    t_box = box(12.0, WING_TENON_LEN + 0.80, 3.26, 15.0, -WING_TENON_LEN, 0.87).rotate([-DIHEDRAL_DEG, 0.0, 0.0])
+    t_box = box(12.0, WING_TENON_LEN + 1.80, 3.26, 15.0, -WING_TENON_LEN, 0.97).rotate([-DIHEDRAL_DEG, 0.0, 0.0])
     return max(0.0, -float(t_box.bounding_box()[1]))
 
 
@@ -378,12 +380,12 @@ def build_wing_center_half(mirror_y: bool = False) -> m3d.Manifold:
     le = make_flush_le(span, 1.0, cap_w=2.8, lip_t=0.42)
     te = make_flush_te(span, 1.0, cap_w=2.8, lip_t=0.42)
     rib_ys = (0.0, 55.0, BOOM_HALF_Y, 160.0, span)
-    spar = make_tapered_spar(span, 0.88, wing_top_z(SPAR_X, 1.0), wing_top_z(SPAR_X, 1.0), SPAR_X, flange_w=5.60, flange_h=0.95, top_cap_w=3.70, rib_ys=rib_ys)
+    spar = make_tapered_spar(span, 0.88, wing_top_z(SPAR_X, 1.0), wing_top_z(SPAR_X, 1.0), SPAR_X, flange_w=5.60, flange_h=0.95, top_cap_w=4.00, rib_ys=rib_ys)
 
     # Coaxial horizontal rivet/locking-pin holes through main spar web matching c_sp (0° center) & d_sp (16° outer)!
     spar_pin_cuts = [
-        cyl(1.05, 4.0, 20).rotate([0.0, 90.0, 0.0]).translate([SPAR_X - 2.0, 10.0, 0.96 + 5.90 * 0.5]),
-        cyl(1.05, 4.0, 20).rotate([0.0, 90.0, 0.0]).translate([SPAR_X - 2.0, 22.0, 0.96 + 5.90 * 0.5]),
+        cyl(1.05, 4.0, 20).rotate([0.0, 90.0, 0.0]).translate([SPAR_X - 2.0, 10.0, 0.96 + 6.05 * 0.5]),
+        cyl(1.05, 4.0, 20).rotate([0.0, 90.0, 0.0]).translate([SPAR_X - 2.0, 22.0, 0.96 + 6.05 * 0.5]),
         cyl(0.95, 4.0, 20).rotate([0.0, 90.0, 0.0]).translate([SPAR_X - 2.0, span - 11.0, 0.98 + 5.25 * 0.5]),
     ]
     spar = diff_all(spar, spar_pin_cuts)
@@ -399,18 +401,18 @@ def build_wing_center_half(mirror_y: bool = False) -> m3d.Manifold:
     ]
 
     rib_0_cuts = [
-        box(2.20, 2.5, 6.10, SPAR_X - 0.44 - 2.20, -0.5, 0.92),
-        box(2.20, 2.5, 6.10, SPAR_X + 0.44, -0.5, 0.92),
+        box(2.20, 2.5, 6.20, SPAR_X - 0.44 - 2.20, -0.5, 0.92),
+        box(2.20, 2.5, 6.20, SPAR_X + 0.44, -0.5, 0.92),
         box(1.00, 2.5, 1.32, 0.68, -0.5, -0.10),
         box(1.00, 2.5, 0.96, WING_CHORD - 0.65 - 1.05, -0.5, -0.10),
     ]
-    # On 02a (mirror_y=True): cut closed-tube plug entry openings strictly aligned to Z=0.65..4.35!
+    # On 02a (mirror_y=True): cut closed-tube plug entry openings strictly aligned to Z=0.75..4.45!
     if mirror_y:
         for tx0, tx1 in WING_TENON_ZONES:
-            rib_0_cuts.append(box((tx1 - tx0) + 2.0 * g_w, 2.5, 3.70, tx0 - g_w, -0.5, 0.65))
-    rib_0 = diff_all(make_flat_cambered_rib(0.80, 1.0, 0.0, flare_mode="pos", flare_w=0.70), rib_0_cuts)
+            rib_0_cuts.append(box((tx1 - tx0) + 2.0 * g_w, 2.5, 3.70, tx0 - g_w, -0.5, 0.75))
+    rib_0 = diff_all(make_flat_cambered_rib(1.10, 1.0, 0.0, flare_mode="pos", flare_w=0.70, hollow=False), rib_0_cuts)
 
-    # On BOTH 02a & 02b tip ribs (Y=210): cut closed-tube plug entry openings strictly aligned to Z=0.65..4.35!
+    # On BOTH 02a & 02b tip ribs (Y=210): solid 1.10 mm rib, cut closed-tube plug openings aligned to Z=0.75..4.45!
     rib_tip_cuts = [
         box(1.65, 2.5, 6.10, SPAR_X - 0.44 - 1.65, span - 2.0, 0.94),
         box(1.65, 2.5, 6.10, SPAR_X + 0.44, span - 2.0, 0.94),
@@ -418,8 +420,8 @@ def build_wing_center_half(mirror_y: bool = False) -> m3d.Manifold:
         box(1.00, 2.5, 0.96, WING_CHORD - 0.65 - 1.05, span - 2.0, -0.10),
     ]
     for tx0, tx1 in WING_TENON_ZONES:
-        rib_tip_cuts.append(box((tx1 - tx0) + 2.0 * g_w, 2.5, 3.70, tx0 - g_w, span - 2.0, 0.65))
-    rib_tip = diff_all(make_flat_cambered_rib(0.80, 1.0, span - 0.80, flare_mode="neg", flare_w=0.70), rib_tip_cuts)
+        rib_tip_cuts.append(box((tx1 - tx0) + 2.0 * g_w, 2.5, 3.70, tx0 - g_w, span - 2.0, 0.75))
+    rib_tip = diff_all(make_flat_cambered_rib(1.10, 1.0, span - 1.10, flare_mode="neg", flare_w=0.70, hollow=False), rib_tip_cuts)
 
     ribs = [
         rib_0,
@@ -428,31 +430,34 @@ def build_wing_center_half(mirror_y: bool = False) -> m3d.Manifold:
         make_flat_cambered_rib(0.60, 1.0, 160.0 - 0.30, flare_mode="both", flare_w=0.45, arch_keep=1.55, bot_keep=0.75),
         rib_tip,
     ]
-    # TRUE 4-sided closed-tube plug-in wing sockets & stepped male plugs (9.0 mm deep, Ø2.2 mm through pin holes!)
+    # Reinforced TRUE 4-sided closed-tube plug-in wing sockets (1.55 mm side walls, 5.45 mm tall) & anchored male plugs!
     wing_joints: List[m3d.Manifold] = []
     # 1) Outer dihedral 4-sided closed tube sockets at Y = 199.8..210.0 (on BOTH 02a & 02b)
     for tx0, tx1 in WING_TENON_ZONES:
         xm = 0.5 * (tx0 + tx1)
-        box_outer = box((tx1 - tx0) + 2.4, 10.20, 5.10, tx0 - 1.2, span - 10.20, 0.0)
-        sock = box((tx1 - tx0) + 2.0 * g_w, 9.80, 3.70, tx0 - g_w, span - 9.30, 0.65)
+        box_outer = box((tx1 - tx0) + 3.1, 10.20, 5.45, tx0 - 1.55, span - 10.20, 0.0)
+        sock = box((tx1 - tx0) + 2.0 * g_w, 9.80, 3.70, tx0 - g_w, span - 9.30, 0.75)
         ghole = cyl(1.1, 7.5, 20, xm, span - 4.50, -0.5)
         wing_joints.append(diff_all(box_outer, [sock, ghole]))
-    # 2) Center 0° joint: stepped male plugs on 02b (mirror_y=False), 4-sided closed sockets on 02a (mirror_y=True)
+    # 2) Center 0° joint: anchored male plugs on 02b (mirror_y=False), closed sockets on 02a (mirror_y=True)
     if mirror_y:
         for tx0, tx1 in WING_TENON_ZONES:
             xm = 0.5 * (tx0 + tx1)
-            box_outer = box((tx1 - tx0) + 2.4, 10.20, 5.10, tx0 - 1.2, 0.0, 0.0)
-            sock = box((tx1 - tx0) + 2.0 * g_w, 9.80, 3.70, tx0 - g_w, -0.50, 0.65)
+            box_outer = box((tx1 - tx0) + 3.1, 10.20, 5.45, tx0 - 1.55, 0.0, 0.0)
+            sock = box((tx1 - tx0) + 2.0 * g_w, 9.80, 3.70, tx0 - g_w, -0.50, 0.75)
             ghole = cyl(1.1, 7.5, 20, xm, 4.50, -0.5)
             wing_joints.append(diff_all(box_outer, [sock, ghole]))
     else:
         for tx0, tx1 in WING_TENON_ZONES:
             xm = 0.5 * (tx0 + tx1)
             ten = diff_all(
-                box(tx1 - tx0, WING_TENON_LEN + 0.80, 3.26, tx0, -WING_TENON_LEN, 0.87),
-                [cyl(1.1, 5.5, 20, xm, -4.50, -0.5)],
+                box(tx1 - tx0, WING_TENON_LEN + 1.60, 3.26, tx0, -WING_TENON_LEN, 0.97),
+                [cyl(1.1, 6.0, 20, xm, -4.50, -0.5)],
             )
-            wing_joints.append(ten)
+            # Inward tapered backing anchor gusset seated flat on Z=0 (8.0 mm compact solid buttress!)
+            anchor_cs = cs_from_poly([(0.0, 0.0), (8.0, 0.0), (8.0, 1.00), (0.0, 4.35)])
+            anchor = anchor_cs.extrude((tx1 - tx0) + 1.6).rotate([90.0, 0.0, 90.0]).translate([tx0 - 0.8, 0.0, 0.0])
+            wing_joints.append(union_all([ten, anchor]))
 
     # Reinforced continuous lower spine from Main Spar to TE + stepped 28 mm tail-boom engagement boss (2x Ø2.2 pin holes!)
     boom_spine = box(WING_CHORD - SPAR_X, 3.4, 1.40, SPAR_X, BOOM_HALF_Y - 1.7, 0.0)
@@ -508,9 +513,14 @@ def build_wing_outer_half(mirror_y: bool = False) -> m3d.Manifold:
     spar = make_tapered_spar(span, 0.80, wing_top_z(SPAR_X, 1.0), wing_top_z(SPAR_X, taper_tip), SPAR_X, flange_w=4.60, flange_h=0.95, top_cap_w=2.4, rib_ys=rib_ys)
     # Coaxial horizontal rivet/locking-pin hole through outer spar web matching d_sp (+11.0 mm)!
     spar = diff_all(spar, [cyl(0.95, 4.0, 20).rotate([0.0, 90.0, 0.0]).translate([SPAR_X - 2.0, 11.0, 0.98 + 5.25 * 0.5])])
-    # Trim LE/TE/spar flush behind -16° miter plane y_local >= 0.06 so 03a/03b meets 02a/02b with ZERO gap/overlap!
+    # Inward tapered backing anchor gussets behind BOTH outer plugs (8.0 mm compact solid, trimmed flush behind -16° miter!)
+    outer_anchors: List[m3d.Manifold] = []
+    for tx0, tx1 in WING_TENON_ZONES:
+        anchor_cs = cs_from_poly([(0.0, 0.0), (8.0, 0.0), (8.0, 1.00), (0.0, 4.35)])
+        outer_anchors.append(anchor_cs.extrude((tx1 - tx0) + 1.6).rotate([90.0, 0.0, 90.0]).translate([tx0 - 0.8, 0.0, 0.0]))
+    # Trim LE/TE/spar + backing anchors flush behind -16° miter plane y_local >= 0.06 so 03a/03b meets 02a/02b with ZERO gap/overlap!
     miter_cutter = box(140.0, 20.0, 30.0, -10.0, -20.0 + 0.06, -5.0).rotate([-DIHEDRAL_DEG, 0.0, 0.0])
-    body_trimmed = diff_all(union_all([le, te, spar]), [miter_cutter])
+    body_trimmed = diff_all(union_all([le, te, spar] + outer_anchors), [miter_cutter])
 
     # Positive clip-retaining stop lips solidly fused into ±2.30 outer spar flange (Z=0.65..1.90, clear of d_sp ±1.74!)
     clip_lips = [
@@ -518,8 +528,8 @@ def build_wing_outer_half(mirror_y: bool = False) -> m3d.Manifold:
         box(0.55, 12.0, 1.25, SPAR_X + 1.85, 4.0, 0.65),
     ]
 
-    # -16° mitered root rib (becomes dead-vertical 0° flush with 02a/02b tip rib when assembled at +16° dihedral!)
-    rib_raw = make_flat_cambered_rib(0.85, tap(0.0), 0.06, flare_mode="pos", flare_w=0.70)
+    # Solid 1.10 mm -16° mitered root rib (becomes dead-vertical 0° flush with 02a/02b tip rib when assembled at +16° dihedral!)
+    rib_raw = make_flat_cambered_rib(1.10, tap(0.0), 0.06, flare_mode="pos", flare_w=0.70, hollow=False)
     rib_cuts = [
         box(1.65, 3.5, 6.10, SPAR_X - 0.44 - 1.65, -0.5, 0.94),
         box(1.65, 3.5, 6.10, SPAR_X + 0.44, -0.5, 0.94),
@@ -535,13 +545,13 @@ def build_wing_outer_half(mirror_y: bool = False) -> m3d.Manifold:
         make_flat_cambered_rib(0.60, tap(157.5), 157.5 - 0.30, flare_mode="both", flare_w=0.45, arch_keep=1.55, bot_keep=0.75),
         make_flat_cambered_rib(0.80, tap(span), span - 0.80, flare_mode="neg", flare_w=0.70),
     ]
-    # Integral -16° dihedral-angled 9.0 mm stepped male plug tenons (coaxial Ø2.2 mm pin holes!)
+    # Integral -16° dihedral-angled 9.0 mm stepped male plug tenons (extended 1.8 mm inward through solid root rib into anchor!)
     outer_tenons: List[m3d.Manifold] = []
     for tx0, tx1 in WING_TENON_ZONES:
         xm = 0.5 * (tx0 + tx1)
         ten = diff_all(
-            box(tx1 - tx0, WING_TENON_LEN + 1.00, 3.26, tx0, -WING_TENON_LEN, 0.87),
-            [cyl(1.1, 5.5, 20, xm, -4.50, -0.5)],
+            box(tx1 - tx0, WING_TENON_LEN + 1.80, 3.26, tx0, -WING_TENON_LEN, 0.97),
+            [cyl(1.1, 6.0, 20, xm, -4.50, -0.5)],
         ).rotate([-DIHEDRAL_DEG, 0.0, 0.0])
         outer_tenons.append(ten)
 
@@ -593,9 +603,9 @@ def build_wing_clips() -> m3d.Manifold:
       - 3x TE torsion-lock clips (1x 0° + 2x 16°, arm=9, h=0.85, t=0.80)
     """
     return union_all([
-        # 2x center 0° spar joiners (60 x 5.90 mm)
-        make_angle_clip(0.0, 30.0, 5.90, 2.05, (-22.0, -10.0, 10.0, 22.0), 1.05).translate([0.0, 0.0, 0.0]),
-        make_angle_clip(0.0, 30.0, 5.90, 2.05, (-22.0, -10.0, 10.0, 22.0), 1.05).translate([0.0, 8.0, 0.0]),
+        # 2x center 0° spar joiners (60 x 6.05 mm)
+        make_angle_clip(0.0, 30.0, 6.05, 2.05, (-22.0, -10.0, 10.0, 22.0), 1.05).translate([0.0, 0.0, 0.0]),
+        make_angle_clip(0.0, 30.0, 6.05, 2.05, (-22.0, -10.0, 10.0, 22.0), 1.05).translate([0.0, 8.0, 0.0]),
         # 4x dihedral 16° spar joiners (~36 x 10.3 mm, crisp 6-vertex miter!)
         make_angle_clip(DIHEDRAL_DEG, 18.0, 5.25, 1.30, (-11.0, 11.0), 0.95).translate([0.0, 16.0, 0.0]),
         make_angle_clip(DIHEDRAL_DEG, 18.0, 5.25, 1.30, (-11.0, 11.0), 0.95).translate([38.0, 16.0, 0.0]),
@@ -668,21 +678,21 @@ def build_fuselage_front_canonical() -> m3d.Manifold:
         hooks.append(box(2.0, 1.6, 1.5, hx, thw, 2.0))
         hooks.append(box(2.0, 1.6, 1.5, hx, -thw - 1.6, 2.0))
 
-    # Rear 18 mm TRUE 4-sided closed rectangular tube socket (top + bottom + left + right walls!) + Ø3.0 mm through lock hole!
+    # Rear 18 mm REINFORCED 4-sided closed rectangular tube socket (1.45 mm walls, 1.60 mm roof, 5.0 mm step)!
     gap = 0.22
-    sw = 1.25
+    sw = 1.45
     sl_y_in = thw + gap
-    sleeve_h = rail_h + 1.62  # 8.12 mm (cavity Z = 1.00..6.72 -> clears 01b plug Z = 1.22..6.50 by 0.22 mm top & bottom!)
+    sleeve_h = rail_h + 1.82  # 8.32 mm (cavity Z = 1.00..6.72 -> clears 01b plug Z = 1.22..6.50 by 0.22 mm top & bottom!)
     sl_l = box(sl_len + 2.0, sw, sleeve_h, sx - 2.0, sl_y_in, 0.0)
     sl_r = box(sl_len + 2.0, sw, sleeve_h, sx - 2.0, -(sl_y_in + sw), 0.0)
-    step_l = box(2.5, sw + gap + wall_t, sleeve_h, sx - 2.5, thw - wall_t, 0.0)
-    step_r = box(2.5, sw + gap + wall_t, sleeve_h, sx - 2.5, -(sl_y_in + sw), 0.0)
+    step_l = box(5.0, sw + gap + wall_t, sleeve_h, sx - 5.0, thw - wall_t, 0.0)
+    step_r = box(5.0, sw + gap + wall_t, sleeve_h, sx - 5.0, -(sl_y_in + sw), 0.0)
     bot_bridge = box(sl_len, (sl_y_in + sw) * 2.0, 1.00, sx, -(sl_y_in + sw), 0.0)
-    top_bridge = box(16.0, (sl_y_in + sw) * 2.0, 1.40, sx + 2.0, -(sl_y_in + sw), rail_h + 0.22)
+    top_bridge = box(16.0, (sl_y_in + sw) * 2.0, 1.60, sx + 2.0, -(sl_y_in + sw), rail_h + 0.22)
     rivet_cuts = []
     for rx in (sx + 5.5, sx + 13.0):
         rivet_cuts.append(cyl(1.1, (sl_y_in + sw) * 2.0 + 4.0, 20).rotate([90.0, 0.0, 0.0]).translate([rx, sl_y_in + sw + 2.0, 3.86]))
-    rivet_cuts.append(cyl(1.50, 10.0, 24, sx + 9.0, 0.0, -0.5))  # Ø3.0 mm vertical lock pin hole through TOP + BOTTOM!
+    rivet_cuts.append(cyl(1.50, 10.5, 24, sx + 9.0, 0.0, -0.5))  # Ø3.0 mm vertical lock pin hole through TOP + BOTTOM!
     sleeve = diff_all(union_all([sl_l, sl_r, step_l, step_r, bot_bridge, top_bridge]), rivet_cuts)
     return union_all([nose_floor, nose_rim, rail_l, rail_r, bot_l, bot_r] + cross + tp_tabs + hooks + [sleeve])
 
@@ -704,17 +714,21 @@ def build_fuselage_rear_canonical() -> m3d.Manifold:
     plug_x0 = sx + 0.20      # 0.20 mm axial bottoming clearance inside 01a closed tube
     plug_len = tenon_len - 0.20
 
-    # Front stepped male plug (Z=1.22..6.50) + top inner beam + matching Ø3.0 mm vertical through-hole + rear stop shoulders!
+    # Reinforced stepped male plug (1.45 mm walls inward, 1.15 mm floor, 1.35 mm roof, closing bulkhead + 8 mm cheek gussets!)
+    plug_wall_t = 1.45
     top_pin_cut = cyl(1.50, 10.0, 24, sx + 9.0, 0.0, 0.0)
     rivet_cuts = []
     for rx in (sx + 5.5, sx + 13.0):
         rivet_cuts.append(cyl(1.1, tray_w + 4.0, 20).rotate([90.0, 0.0, 0.0]).translate([rx, thw + 2.0, 3.86]))
-    tenon_l = diff_all(box(plug_len, wall_t, rail_h - 1.22, plug_x0, thw - wall_t, 1.22), rivet_cuts)
-    tenon_r = diff_all(box(plug_len, wall_t, rail_h - 1.22, plug_x0, -thw, 1.22), rivet_cuts)
-    tenon_floor = diff_all(box(plug_len, tray_w, 0.90, plug_x0, -thw, 1.22), [top_pin_cut])
-    top_inner_beam = diff_all(box(14.0, tray_w, 1.20, sx + 2.5, -thw, rail_h - 1.20), [top_pin_cut])
-    rear_stop_l = box(2.18, wall_t, 1.62, sx + tenon_len + 0.22, thw - wall_t, rail_h)
-    rear_stop_r = box(2.18, wall_t, 1.62, sx + tenon_len + 0.22, -thw, rail_h)
+    tenon_l = diff_all(box(plug_len, plug_wall_t, rail_h - 1.22, plug_x0, thw - plug_wall_t, 1.22), rivet_cuts)
+    tenon_r = diff_all(box(plug_len, plug_wall_t, rail_h - 1.22, plug_x0, -thw, 1.22), rivet_cuts)
+    tenon_floor = diff_all(box(plug_len, tray_w, 1.15, plug_x0, -thw, 1.22), [top_pin_cut])
+    top_inner_beam = diff_all(box(14.0, tray_w, 1.35, sx + 2.5, -thw, rail_h - 1.35), [top_pin_cut])
+    plug_bulkhead = box(2.0, tray_w, rail_h - 1.22, sx + tenon_len - 1.5, -thw, 1.22)
+    trans_gus_l = box(8.0, plug_wall_t, rail_h, sx + tenon_len, thw - plug_wall_t, 0.0)
+    trans_gus_r = box(8.0, plug_wall_t, rail_h, sx + tenon_len, -thw, 0.0)
+    rear_stop_l = box(2.18, wall_t, 1.82, sx + tenon_len + 0.22, thw - wall_t, rail_h)
+    rear_stop_r = box(2.18, wall_t, 1.82, sx + tenon_len + 0.22, -thw, rail_h)
 
     tray_x0, tray_x1 = sx + tenon_len, 288.0
     tlen = tray_x1 - tray_x0
@@ -821,7 +835,7 @@ def build_fuselage_rear_canonical() -> m3d.Manifold:
     wing_seat_r = ws_2d.extrude(0.90).rotate([90.0, 0.0, 0.0]).translate([0.0, -m_hw + 0.90, 0.0])
 
     cradle = diff_all(union_all([bulkhead, tower_neck, neck_gusset, side_butt_l, side_butt_r, sleeve_outer, wing_seat_l, wing_seat_r, m_floor, m_wl, m_wr, front_lip, m_hook_l, m_hook_r, te_peg_l, te_peg_r]), [bearing_bore, shaft_hole, vent_l, vent_r] + m_cuts)
-    return union_all([tenon_floor, tenon_l, tenon_r, top_inner_beam, rear_stop_l, rear_stop_r, rail_l, rail_r, bot_l, bot_r] + cross + [tower_l, tower_r, peg_l, peg_r, spar_tower_l, spar_tower_r, cradle])
+    return union_all([tenon_floor, tenon_l, tenon_r, top_inner_beam, plug_bulkhead, trans_gus_l, trans_gus_r, rear_stop_l, rear_stop_r, rail_l, rail_r, bot_l, bot_r] + cross + [tower_l, tower_r, peg_l, peg_r, spar_tower_l, spar_tower_r, cradle])
 
 
 # ---------------------------------------------------------------------------
@@ -1218,7 +1232,7 @@ def build_assembled_components(solids: Dict[str, m3d.Manifold], gb_parts: Dict[s
 
     # Mount all 12 clean 6-vertex mitered wing splice joiner clips in BRIGHT GOLD (straight through end-rib mortise slots!)
     gold = (245, 195, 35, 255)
-    c_sp = make_angle_clip_canon(0.0, 30.0, 5.90, 2.05, (-22.0, -10.0, 10.0, 22.0), 1.05).rotate([90.0, 0.0, 90.0])
+    c_sp = make_angle_clip_canon(0.0, 30.0, 6.05, 2.05, (-22.0, -10.0, 10.0, 22.0), 1.05).rotate([90.0, 0.0, 90.0])
     c_le = make_angle_clip_canon(0.0, 9.0, 1.15, 0.80).rotate([90.0, 0.0, 90.0])
     c_te = make_angle_clip_canon(0.0, 9.0, 0.85, 0.80).rotate([90.0, 0.0, 90.0])
     d_sp = make_angle_clip_canon(DIHEDRAL_DEG, 18.0, 5.25, 1.30, (-11.0, 11.0), 0.95).rotate([90.0, 0.0, 90.0])
@@ -1632,7 +1646,7 @@ def run_pla_strength_audit(auw_geared_g: float) -> List[Tuple[str, float, float,
         (0.88 * 0.80, 1.350, 0.88 * 0.80 ** 3 / 12.0),                # lower web chord (0.95..1.75)
         (0.88 * 0.35, h_sp - 1.425, 0.88 * 0.35 ** 3 / 12.0),         # upper web chord
         (1.94 * 0.55, h_sp - 0.975, 1.94 * 0.55 ** 3 / 12.0),         # mid flare cap
-        (3.70 * 0.70, h_sp - 0.350, 3.70 * 0.70 ** 3 / 12.0),         # top gluing cap
+        (4.00 * 0.70, h_sp - 0.350, 4.00 * 0.70 ** 3 / 12.0),         # top gluing cap
     ]
     a_s = sum(r[0] for r in s_rects)
     yb = sum(r[0] * r[1] for r in s_rects) / a_s
@@ -1641,7 +1655,7 @@ def run_pla_strength_audit(auw_geared_g: float) -> List[Tuple[str, float, float,
     M_root_4g = (4.0 * w_n * 0.5) * (lh * 0.42)
     sig = M_root_4g * max(yb, h_sp - yb) / I_truss
     defl = ((w_n * 0.5 / lh) * lh ** 4) / (8.0 * E * I_truss)
-    res.append(("1. 主翼桁架工字梁 (4G拉起)", sig, sig_xy, sig_xy / sig, f"底5.6×0.95/顶3.7×0.7 | 1G挠度≈{defl:.1f}mm"))
+    res.append(("1. 主翼桁架工字梁 (4G拉起)", sig, sig_xy, sig_xy / sig, f"底5.6×0.95/顶4.0×0.7 | 1G挠度≈{defl:.1f}mm"))
 
     # 2. Hollow-Rail Reinforced Fuselage Nose Spine (rail_h=6.5 mm, wall_t=0.95, top_chord=2.00, bot_runner=2.10×0.85, +60mm ext!)
     r_rects = [
@@ -1687,10 +1701,10 @@ def run_pla_strength_audit(auw_geared_g: float) -> List[Tuple[str, float, float,
     sa = (0.0017 * wa ** 2 * 0.042) / (12.5 * 1.4) + (0.25 * 42.0) / (12.5 * 4.0 / 6.0)
     res.append(("7. Prop A 叶根 (3800 RPM)", sa, sig_xy, sig_xy / sa, "Ø180×180 离心11.3N+推力弯矩"))
 
-    # 8. Double-Sided Center Wing Root Splice Joiners (2 x 2.05x5.90 mm perforated plates, assuming butt-glue cracked!)
-    z_join = 2.0 * (2.05 * 5.90 ** 2 / 6.0)
+    # 8. Double-Sided Center Wing Root Splice Joiners (2 x 2.05x6.05 mm perforated plates, assuming butt-glue cracked!)
+    z_join = 2.0 * (2.05 * 6.05 ** 2 / 6.0)
     sig_j = M_root_4g / z_join
-    res.append(("8. 中翼双面打孔夹板 (4G无端胶)", sig_j, sig_xy, sig_xy / sig_j, "2×2.05×5.90mm(带铆胶孔)"))
+    res.append(("8. 中翼双面打孔夹板 (4G无端胶)", sig_j, sig_xy, sig_xy / sig_j, "2×2.05×6.05mm(带铆胶孔)"))
 
     # 9. One-Piece Integrated Upright V-Stab (3N lateral grass-strike @ mid-height, TRUE Z-interlayer check above 18 mm gussets!)
     z_vsec = 11.2 * (2.75 ** 2 / 6.0)
