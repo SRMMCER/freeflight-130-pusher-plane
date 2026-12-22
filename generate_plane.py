@@ -49,9 +49,11 @@ Z_PEAK = 8.00              # 6.65 mm arch height (was 8.50 mm)
 Z_TE = 1.00
 CREST_EXP = 0.72
 
-# One-piece Heavy-Duty Fuselage (315 mm) + Interlocking +60 mm Nose Extension (total 375 mm!)
-NOSE_EXT_LEN = 60.0        # MIT AVL 3.52 zero-ballast nose extension (SM: -1.3% -> +14.1%!)
-BAT_X_CENTER = 45.0        # distance from tip of nose extension (X_canon = -15.0 mm)
+# Balanced Two-Piece Interlocking Fuselage (375 mm total, exact SAME 1 splice joint, packs into 3 P2S plates!)
+NOSE_EXT_LEN = 60.0        # MIT AVL 3.52 zero-ballast front length (SM: -1.4% -> +12.3%!)
+FUS_SPLIT_X = 148.0        # Split ahead of Wing LE cheek tower (X=170.5 mm)
+FUS_LAP_LEN = 18.0         # Coplanar 18 mm overlap X = 148.0..166.0 mm (4x Ø2.2 mm rivet holes)
+BAT_X_CENTER = 45.0        # distance from tip of nose (X_canon = -15.0 mm)
 FUS_LEN = 315.0
 WING_LE_X = 178.0          # X = 178..298 mm
 WING_TE_X = WING_LE_X + WING_CHORD  # 298.0 mm
@@ -463,51 +465,102 @@ def build_wing_clips() -> m3d.Manifold:
 
 
 # ---------------------------------------------------------------------------
-# Reinforced One-Piece 315 mm Fuselage (Flush Integrated Bearing Sleeve!)
+# Balanced Two-Piece Interlocking 375 mm Fuselage (3-Plate P2S Extreme Packing!)
 # ---------------------------------------------------------------------------
-def build_fuselage_onepiece_canonical() -> m3d.Manifold:
+def build_fuselage_front_canonical() -> m3d.Manifold:
     """
-    Canonical flight coords (X = 0..315 mm, mates with 07_nose_extension X = -60..+18 mm!):
-      - Strengthened nose spine: rail_h=6.50 mm, wall_t=0.95 mm, runner 1.80x0.85 mm, top chord 1.80 mm
-      - Front 18 mm open rectangular male tenon with 2x Ø2.2 mm hot-glue rivet holes
-      - Rear bulkhead X = 313.4..315.0 mm (FLUSH rear face -> ZERO interference with Direct Prop B!)
-      - Forward-extended upper Ø4.45 mm circular bearing sleeve: X = 310.4..315.0 mm
+    01a_fuselage_front.stl (canonical X = -60.0..+166.0 mm, 226.0 x 26.1 x 7.3 mm, flat Z=0!):
+      - Rounded crash bumper (-60..-48 mm) + continuous lightened battery bay (-48..148 mm)
+      - Rear 18 mm coplanar flat-Z=0 female lap sleeve (148..166 mm) wrapping outside ±(thw+0.22),
+        with 2x Ø2.2 mm side hot-glue rivet holes (exact same 1 splice joint as v1.1!)
     """
     floor_t = 0.85
     wall_t = 0.95
     tray_w = BAT_W + 2.0 * wall_t
     thw = tray_w / 2.0
     rail_h = 6.50
+    ex = NOSE_EXT_LEN        # 60.0
+    sx = FUS_SPLIT_X         # 148.0
+    sl_len = FUS_LAP_LEN     # 18.0
 
-    # Front 18 mm open rectangular male tenon (slides flush inside 07_nose_extension!)
-    tenon_len = 18.0
-    tenon_l = box(tenon_len, wall_t, rail_h, 0.0, thw - wall_t, 0.0)
-    tenon_r = box(tenon_len, wall_t, rail_h, 0.0, -thw, 0.0)
+    # Rounded crash bumper at X = -60..-48 mm
+    nose_cs = cs_from_poly([
+        (-ex, -5.0), (-ex + 2.8, -9.2), (-ex + 8.0, -thw), (-ex + 12.0, -thw),
+        (-ex + 12.0, thw), (-ex + 8.0, thw), (-ex + 2.8, 9.2), (-ex, 5.0),
+    ])
+    nose_floor = nose_cs.extrude(floor_t)
+    nose_rim = m3d.CrossSection.batch_boolean(
+        [nose_cs, cs_rect(-ex + 2.2, -thw + wall_t, -ex + 14.0, thw - wall_t)], m3d.OpType.Subtract
+    ).extrude(rail_h + 0.8)
+
+    # Continuous lightened battery bay X = -48.0..148.0 mm (196 mm long!)
+    bay_x0 = -ex + 12.0
+    bay_len = sx - bay_x0
+    rail_l = box(bay_len, wall_t, rail_h, bay_x0, thw - wall_t, 0.0)
+    rail_r = box(bay_len, wall_t, rail_h, bay_x0, -thw, 0.0)
+    slot_ranges = [
+        (-44.0, -39.5), (-34.5, -15.5), (-10.5, 25.5),
+        (31.5, 49.5), (55.5, 73.5), (79.5, 97.5), (103.5, 121.5), (127.5, 143.5),
+    ]
+    rail_l = diff_all(rail_l, [box(x1 - x0, wall_t + 1.0, 3.40, x0, thw - wall_t - 0.5, 1.30) for x0, x1 in slot_ranges])
+    rail_r = diff_all(rail_r, [box(x1 - x0, wall_t + 1.0, 3.40, x0, -thw - 0.5, 1.30) for x0, x1 in slot_ranges])
+    bot_l = box(bay_len, 1.80, floor_t, bay_x0, thw - 1.80, 0.0)
+    bot_r = box(bay_len, 1.80, floor_t, bay_x0, -thw, 0.0)
+    cross = [box(1.6, tray_w, floor_t, float(x), -thw, 0.0) for x in (-42.0, -24.0, 0.0, 26.0, 52.0, 78.0, 104.0, 126.0, sx - 2.0)]
+    hooks = []
+    for hx in (-37.0, -13.0, 28.0, 52.0, 76.0, 100.0, 124.0):
+        hooks.append(box(2.0, 1.6, 1.5, hx, thw, 2.0))
+        hooks.append(box(2.0, 1.6, 1.5, hx, -thw - 1.6, 2.0))
+
+    # Rear 18 mm coplanar flat-Z=0 female lap sleeve (X = 146..166 mm wraps OUTSIDE ±(thw+0.22)!)
+    gap = 0.22
+    sw = 1.25
+    sl_y_in = thw + gap
+    sl_l = box(sl_len + 2.0, sw, rail_h, sx - 2.0, sl_y_in, 0.0)
+    sl_r = box(sl_len + 2.0, sw, rail_h, sx - 2.0, -(sl_y_in + sw), 0.0)
+    step_l = box(2.5, sw + gap + wall_t, rail_h, sx - 2.5, thw - wall_t, 0.0)
+    step_r = box(2.5, sw + gap + wall_t, rail_h, sx - 2.5, -(sl_y_in + sw), 0.0)
+    fl_l = box(sl_len, sw + 1.0, floor_t, sx, sl_y_in - 1.0, 0.0)
+    fl_r = box(sl_len, sw + 1.0, floor_t, sx, -(sl_y_in + sw), 0.0)
     rivet_cuts = []
-    for rx in (5.5, 13.0):
+    for rx in (sx + 5.5, sx + 13.0):
+        rivet_cuts.append(cyl(1.1, (sl_y_in + sw) * 2.0 + 4.0, 20).rotate([90.0, 0.0, 0.0]).translate([rx, sl_y_in + sw + 2.0, 3.25]))
+    sleeve = diff_all(union_all([sl_l, sl_r, step_l, step_r, fl_l, fl_r]), rivet_cuts)
+    return union_all([nose_floor, nose_rim, rail_l, rail_r, bot_l, bot_r] + cross + hooks + [sleeve])
+
+
+def build_fuselage_rear_canonical() -> m3d.Manifold:
+    """
+    01b_fuselage_rear.stl (canonical X = 148.0..315.0 mm, 167.0 x 27.3 x 27.5 mm, flat Z=0!):
+      - Front 18 mm open rectangular male tenon (X=148..166 mm) with 2x Ø2.2 mm rivet holes
+      - Wing LE cheek towers (178 mm) + Center main-spar U-saddle (220 mm)
+      - Rear 130 pusher motor cradle + 4° wing seats + flush Ø4.45 mm circular bearing sleeve
+    """
+    floor_t = 0.85
+    wall_t = 0.95
+    tray_w = BAT_W + 2.0 * wall_t
+    thw = tray_w / 2.0
+    rail_h = 6.50
+    sx = FUS_SPLIT_X         # 148.0
+    tenon_len = FUS_LAP_LEN  # 18.0
+
+    # Front 18 mm open rectangular male tenon (slides flush inside 01a_fuselage_front!)
+    tenon_l = box(tenon_len, wall_t, rail_h, sx, thw - wall_t, 0.0)
+    tenon_r = box(tenon_len, wall_t, rail_h, sx, -thw, 0.0)
+    rivet_cuts = []
+    for rx in (sx + 5.5, sx + 13.0):
         rivet_cuts.append(cyl(1.1, tray_w + 4.0, 20).rotate([90.0, 0.0, 0.0]).translate([rx, thw + 2.0, 3.25]))
     tenon_l = diff_all(tenon_l, rivet_cuts)
     tenon_r = diff_all(tenon_r, rivet_cuts)
-    tenon_floor = box(tenon_len, tray_w, floor_t, 0.0, -thw, 0.0)
+    tenon_floor = box(tenon_len, tray_w, floor_t, sx, -thw, 0.0)
 
-    tray_x0, tray_x1 = 18.0, 288.0
+    tray_x0, tray_x1 = sx + tenon_len, 288.0
     tlen = tray_x1 - tray_x0
     rail_l = box(tlen, wall_t, rail_h, tray_x0, thw - wall_t, 0.0)
     rail_r = box(tlen, wall_t, rail_h, tray_x0, -thw, 0.0)
-    # Cut lightening slots along side rails (Z=1.30..4.70 -> 1.80 mm top chord!), solid posts at hooks!
-    slot_ranges = [(21.5, 26.5), (31.5, 50.5), (55.5, 74.5), (79.5, 98.5), (103.5, 122.5), (127.5, 146.5), (151.5, 166.5)]
-    rail_cuts_l = [box(x1 - x0, wall_t + 1.0, 3.40, x0, thw - wall_t - 0.5, 1.30) for x0, x1 in slot_ranges]
-    rail_cuts_r = [box(x1 - x0, wall_t + 1.0, 3.40, x0, -thw - 0.5, 1.30) for x0, x1 in slot_ranges]
-    rail_l = diff_all(rail_l, rail_cuts_l)
-    rail_r = diff_all(rail_r, rail_cuts_r)
     bot_l = box(tlen, 1.80, floor_t, tray_x0, thw - 1.80, 0.0)
     bot_r = box(tlen, 1.80, floor_t, tray_x0, -thw, 0.0)
-    cross = [box(1.5, tray_w, floor_t, float(x), -thw, 0.0) for x in np.linspace(tray_x0 + 8.0, tray_x1 - 12.0, 8)]
-
-    hooks = []
-    for x in [28.0, 52.0, 76.0, 100.0, 124.0, 148.0]:
-        hooks.append(box(2.0, 1.6, 1.5, x, thw, 2.0))
-        hooks.append(box(2.0, 1.6, 1.5, x, -thw - 1.6, 2.0))
+    cross = [box(1.5, tray_w, floor_t, float(x), -thw, 0.0) for x in np.linspace(tray_x0 + 10.0, tray_x1 - 12.0, 5)]
 
     # Wing LE Saddle Cheek Towers at X = WING_LE_X (178 mm)
     wlx = WING_LE_X
@@ -592,66 +645,7 @@ def build_fuselage_onepiece_canonical() -> m3d.Manifold:
     wing_seat_r = ws_2d.extrude(0.90).rotate([90.0, 0.0, 0.0]).translate([0.0, -m_hw + 0.90, 0.0])
 
     cradle = diff_all(union_all([bulkhead, tower_neck, neck_gusset, side_butt_l, side_butt_r, sleeve_outer, motor_bridge, wing_seat_l, wing_seat_r, m_floor, m_wl, m_wr, stop_l, stop_r, m_hook_l, m_hook_r, rwedge, te_peg_l, te_peg_r]), [bearing_bore, shaft_hole, vent_l, vent_r] + m_cuts)
-    return union_all([tenon_floor, tenon_l, tenon_r, rail_l, rail_r, bot_l, bot_r] + cross + hooks + [tower_l, tower_r, peg_l, peg_r, spar_tower_l, spar_tower_r, cradle])
-
-
-def build_nose_extension_canonical() -> m3d.Manifold:
-    """
-    07_nose_extension.stl (canonical X = -60.0..+18.0 mm, length 78.0 mm, flat Z=0 print!):
-      - Moves 102050 LiPo forward 60 mm for zero-ballast AVL 3.52 golden stability (SM=+14.1%!).
-      - Rear 18 mm side lap sleeve wraps outside 01_fuselage male tenon (±0.22 mm gap/side),
-        tied rigidly at X=0 by bottom flange + bulkhead bar + 2x Ø2.2 mm hot-glue rivet holes!
-    """
-    floor_t = 0.85
-    wall_t = 0.95
-    tray_w = BAT_W + 2.0 * wall_t
-    thw = tray_w / 2.0
-    rail_h = 6.50
-    ex = NOSE_EXT_LEN  # 60.0 mm
-
-    # Rounded crash bumper at X = -60..-48 mm
-    nose_cs = cs_from_poly([
-        (-ex, -5.0), (-ex + 2.8, -9.2), (-ex + 8.0, -thw), (-ex + 12.0, -thw),
-        (-ex + 12.0, thw), (-ex + 8.0, thw), (-ex + 2.8, 9.2), (-ex, 5.0),
-    ])
-    nose_floor = nose_cs.extrude(floor_t)
-    nose_rim = m3d.CrossSection.batch_boolean(
-        [nose_cs, cs_rect(-ex + 2.2, -thw + wall_t, -ex + 14.0, thw - wall_t)], m3d.OpType.Subtract
-    ).extrude(rail_h + 0.8)
-
-    # Lightened battery bay X = -48..0 mm
-    bay_x0, bay_len = -ex + 12.0, ex - 12.0
-    rail_l = box(bay_len, wall_t, rail_h, bay_x0, thw - wall_t, 0.0)
-    rail_r = box(bay_len, wall_t, rail_h, bay_x0, -thw, 0.0)
-    ext_slots = [(-44.0, -39.5), (-34.5, -15.5), (-10.5, -2.5)]
-    rail_l = diff_all(rail_l, [box(x1 - x0, wall_t + 1.0, 3.40, x0, thw - wall_t - 0.5, 1.30) for x0, x1 in ext_slots])
-    rail_r = diff_all(rail_r, [box(x1 - x0, wall_t + 1.0, 3.40, x0, -thw - 0.5, 1.30) for x0, x1 in ext_slots])
-    bot_l = box(bay_len, 1.80, floor_t, bay_x0, thw - 1.80, 0.0)
-    bot_r = box(bay_len, 1.80, floor_t, bay_x0, -thw, 0.0)
-    cross = [box(1.6, tray_w, floor_t, float(x), -thw, 0.0) for x in (-42.0, -24.0, -2.0)]
-    hooks = []
-    for hx in (-37.0, -13.0):
-        hooks.append(box(2.0, 1.6, 1.5, hx, thw, 2.0))
-        hooks.append(box(2.0, 1.6, 1.5, hx, -thw - 1.6, 2.0))
-
-    # Rear 18 mm coplanar flat-Z=0 female lap sleeve (X = -2.0..+18.0 mm wraps OUTSIDE ±(thw+0.22)!)
-    gap = 0.22
-    sw = 1.25
-    sl_len = 18.0
-    sl_y_in = thw + gap
-    sl_l = box(sl_len + 2.0, sw, rail_h, -2.0, sl_y_in, 0.0)
-    sl_r = box(sl_len + 2.0, sw, rail_h, -2.0, -(sl_y_in + sw), 0.0)
-    # Gusset transitions connecting X=-2..0 bay rails out to outer lap walls
-    step_l = box(2.5, sw + gap + wall_t, rail_h, -2.5, thw - wall_t, 0.0)
-    step_r = box(2.5, sw + gap + wall_t, rail_h, -2.5, -(sl_y_in + sw), 0.0)
-    # Bottom outer alignment flange (coplanar Z=0..0.85, zero overhang!)
-    fl_l = box(sl_len, sw + 1.0, floor_t, 0.0, sl_y_in - 1.0, 0.0)
-    fl_r = box(sl_len, sw + 1.0, floor_t, 0.0, -(sl_y_in + sw), 0.0)
-    rivet_cuts = []
-    for rx in (5.5, 13.0):
-        rivet_cuts.append(cyl(1.1, (sl_y_in + sw) * 2.0 + 4.0, 20).rotate([90.0, 0.0, 0.0]).translate([rx, sl_y_in + sw + 2.0, 3.25]))
-    sleeve = diff_all(union_all([sl_l, sl_r, step_l, step_r, fl_l, fl_r]), rivet_cuts)
-    return union_all([nose_floor, nose_rim, rail_l, rail_r, bot_l, bot_r] + cross + hooks + [sleeve])
+    return union_all([tenon_floor, tenon_l, tenon_r, rail_l, rail_r, bot_l, bot_r] + cross + [tower_l, tower_r, peg_l, peg_r, spar_tower_l, spar_tower_r, cradle])
 
 
 # ---------------------------------------------------------------------------
@@ -933,10 +927,10 @@ def build_wing_skin_panel(span: float, taper_tip: float = 1.0, thickness: float 
 
 def build_assembled_components(solids: Dict[str, m3d.Manifold], gb_parts: Dict[str, m3d.Manifold]) -> Dict[str, Tuple[m3d.Manifold, Tuple[int, int, int, int], str]]:
     comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int, int, int], str]] = {}
-    fus = build_fuselage_onepiece_canonical()
-    nose_ext = build_nose_extension_canonical()
-    comps["01_fuselage"] = (fus, (105, 130, 165, 255), "skeleton")
-    comps["07_nose_extension"] = (nose_ext, (92, 162, 206, 255), "skeleton")
+    fus_f = build_fuselage_front_canonical()
+    fus_r = build_fuselage_rear_canonical()
+    comps["01a_fuselage_front"] = (fus_f, (92, 162, 206, 255), "skeleton")
+    comps["01b_fuselage_rear"] = (fus_r, (105, 130, 165, 255), "skeleton")
 
     def pw(m: m3d.Manifold) -> m3d.Manifold:
         return m.rotate([0.0, WING_INCIDENCE_DEG, 0.0]).translate([WING_LE_X, 0.0, WING_LE_Z])
@@ -1024,7 +1018,7 @@ def export_colored_glb(comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int, int,
     scene = trimesh.Scene()
     for name, (solid, rgba, grp) in comps.items():
         tm = manifold_to_trimesh(solid)
-        col = ((188, 196, 210, 255) if name == "01_fuselage" else (240, 242, 246, 255)) if grp == "skeleton" else rgba
+        col = ((188, 196, 210, 255) if name in ("01a_fuselage_front", "01b_fuselage_rear") else (240, 242, 246, 255)) if grp == "skeleton" else rgba
         tm.visual.vertex_colors = np.tile(np.array(col, dtype=np.uint8), (len(tm.vertices), 1))
         scene.add_geometry(tm, node_name=name)
     with open(out_path, "wb") as f:
@@ -1034,9 +1028,9 @@ def export_colored_glb(comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int, int,
 # ---------------------------------------------------------------------------
 # Automated 3D Propeller Swept-Cylinder Clearance Verification Gate
 # ---------------------------------------------------------------------------
-def verify_prop_clearances(comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int, int, int], str]], prop_b: m3d.Manifold) -> List[str]:
+def verify_prop_clearances(comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int, int, int], str]]) -> List[str]:
     errs: List[str] = []
-    targets = ["01_fuselage", "07_nose_extension", "02a_wing_center_L", "02b_wing_center_R", "03a_wing_outer_L", "03b_wing_outer_R", "04_tail_u_frame"]
+    targets = ["01a_fuselage_front", "01b_fuselage_rear", "02a_wing_center_L", "02b_wing_center_R", "03a_wing_outer_L", "03b_wing_outer_R", "04_tail_u_frame"]
 
     def check_prop(label: str, prop_solid: m3d.Manifold, axis_z: float, rad: float, check_names: List[str]) -> None:
         ptm = manifold_to_trimesh(prop_solid)
@@ -1068,8 +1062,6 @@ def verify_prop_clearances(comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int, 
 
     print("\n=== 3D SWEPT-CYLINDER PROPELLER CLEARANCE VERIFICATION ===")
     check_prop(f"Prop A (Geared Ø{int(round(PROP_A_D))}×{int(round(PROP_A_PITCH))})", comps["prop_A_pusher"][0], UPPER_SHAFT_Z, PROP_A_D * 0.5, targets + ["dt_pinion", "motor_130_shaft"])
-    prop_b_placed = prop_b.rotate([0.0, -90.0, 0.0]).translate([PROP_B_X0 + 6.5, 0.0, SHAFT_Z])
-    check_prop("Prop B (Direct Ø105)", prop_b_placed, SHAFT_Z, 52.5, targets)
     return errs
 
 
@@ -1156,12 +1148,10 @@ def run_pla_strength_audit(auw_geared_g: float) -> List[Tuple[str, float, float,
     pv = (0.48 / (JOURNAL_D * BEARING_SLEEVE_LEN)) * (math.pi * JOURNAL_D * 1e-3 * 3800.0 / 60.0)
     res.append(("6. 横打阶梯轴 (方键扭转·堵转)", tau_k, tau_y, tau_y / tau_k, f"PV={pv:.3f} MPa·m/s"))
 
-    # 7. Prop Blade Roots (centrifugal + thrust bending)
-    wa, wb = 3800.0 * 2.0 * math.pi / 60.0, 9500.0 * 2.0 * math.pi / 60.0
+    # 7. Prop A Blade Root (centrifugal + thrust bending)
+    wa = 3800.0 * 2.0 * math.pi / 60.0
     sa = (0.0017 * wa ** 2 * 0.042) / (12.5 * 1.4) + (0.25 * 42.0) / (12.5 * 4.0 / 6.0)
-    sb = (0.0007 * wb ** 2 * 0.026) / (10.0 * 1.3) + (0.18 * 26.0) / (10.0 * 3.24 / 6.0)
-    res.append(("7a. Prop A 叶根 (3800 RPM)", sa, sig_xy, sig_xy / sa, "离心11.3N + 推力弯矩"))
-    res.append(("7b. Prop B 叶根 (9500 RPM)", sb, sig_xy, sig_xy / sb, "离心18.0N + 推力弯矩"))
+    res.append(("7. Prop A 叶根 (3800 RPM)", sa, sig_xy, sig_xy / sa, "Ø180×180 离心11.3N+推力弯矩"))
 
     # 8. Double-Sided Center Wing Root Splice Joiners (2 x 1.90x5.65 mm perforated plates, assuming butt-glue cracked!)
     z_join = 2.0 * (1.90 * 5.65 ** 2 / 6.0)
@@ -1311,39 +1301,40 @@ def draw_p2s_plates_panel(canvas: Image.Image, rect: Tuple[int, int, int, int], 
     x0, y0, x1, y1 = rect
     draw = ImageDraw.Draw(canvas, "RGBA")
     draw.rectangle([x0, y0, x1, y1], fill=(242, 246, 252, 255), outline=(175, 188, 206, 255), width=2)
-    draw.text((x0 + 14, y0 + 10), "4. Bambu Lab P2S (256×256 mm) 5盘直打排板预览", font=load_font(18, bold=True), fill=(24, 38, 58, 255))
-    draw.text((x0 + 14, y0 + 36), "每框 = 256×256mm 热床；全部零件零重叠、零悬空", font=load_font(13, bold=False), fill=(72, 90, 114, 255))
-    cols, rows = 3, 2
+    draw.text((x0 + 14, y0 + 10), "4. Bambu Lab P2S (256×256 mm) 极限 3 盘直打排板（已去小桨）", font=load_font(18, bold=True), fill=(24, 38, 58, 255))
+    draw.text((x0 + 14, y0 + 36), "每框 = 256×256mm 热床；全部 11 件零重叠、零悬空（3 盘为 840mm 翼展物理下限！）", font=load_font(13, bold=False), fill=(72, 90, 114, 255))
+    cols, rows = 3, 1
     pw = (x1 - x0 - 48) // cols
-    ph = (y1 - y0 - 86) // rows
+    ph = (y1 - y0 - 110) // rows
     bed_sz = 256.0
-    sc = min((pw - 16) / bed_sz, (ph - 32) / bed_sz)
-    rgb = {"green": (46, 152, 108, 225), "teal": (36, 148, 178, 225), "blue": (46, 118, 198, 225), "orange": (222, 128, 42, 225), "red": (214, 72, 52, 225)}
+    sc = min((pw - 14) / bed_sz, (ph - 44) / bed_sz)
+    rgb = {"green": (46, 152, 108, 225), "teal": (36, 148, 178, 225), "orange": (222, 128, 42, 225)}
     for idx, (label, tm, ctag) in enumerate(plate_info):
         gx = x0 + 16 + (idx % cols) * (pw + 8)
-        gy = y0 + 64 + (idx // cols) * (ph + 8)
-        bx0, by0 = gx + (pw - bed_sz * sc) * 0.5, gy + 22
+        gy = y0 + 82
+        bx0, by0 = gx + (pw - bed_sz * sc) * 0.5, gy + 28
         draw.rectangle([bx0, by0, bx0 + bed_sz * sc, by0 + bed_sz * sc], fill=(255, 255, 255, 255), outline=(65, 88, 118, 255), width=2)
-        draw.text((gx + 2, gy + 2), label, font=load_font(12, bold=True), fill=(30, 62, 108, 255))
+        draw.text((bx0, gy + 4), label, font=load_font(12, bold=True), fill=(30, 62, 108, 255))
         ext, mn = tm.extents, tm.bounds[0]
         ox, oy = bx0 + 0.5 * (bed_sz - ext[0]) * sc, by0 + 0.5 * (bed_sz - ext[1]) * sc
         tri = tm.vertices[tm.faces]
         mask = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])[:, 2] > 0.0
         for t in tri[mask]:
             draw.polygon([(float(ox + (t[k, 0] - mn[0]) * sc), float(by0 + bed_sz * sc - (oy - by0) - (t[k, 1] - mn[1]) * sc)) for k in range(3)], fill=rgb[ctag])
+        draw.text((bx0, by0 + bed_sz * sc + 8), f"{ext[0]:.1f}×{ext[1]:.1f}×{ext[2]:.1f} mm", font=load_font(11, bold=False), fill=(68, 86, 108, 255))
 
 
 def render_assembled_3d_preview(comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int, int, int], str]], plate_info: List[Tuple[str, trimesh.Trimesh, str]], out_path: str) -> None:
     canvas = Image.new("RGBA", (1600, 1100), (248, 250, 253, 255))
     draw = ImageDraw.Draw(canvas, "RGBA")
     draw.rectangle([18, 18, 1582, 84], fill=(28, 48, 76, 255))
-    draw.text((38, 30), "v1.1 气动优化版 · 840mm 双尾撑后推飞机 (MIT XFOIL/AVL/QPROP 实算优化)", font=load_font(22, bold=True), fill=(255, 255, 255, 255))
+    draw.text((38, 30), "v1.2 极限 3 盘直打版 · 840mm 双尾撑后推飞机 (MIT 气动优化 / 已去小桨)", font=load_font(22, bold=True), fill=(255, 255, 255, 255))
     all_tm = {k: (manifold_to_trimesh(v[0]), v[1], v[2]) for k, v in comps.items()}
-    v1_items = [(tm, ((182, 192, 206, 255) if k in ("01_fuselage", "07_nose_extension") else (238, 240, 244, 255)) if grp == "skeleton" else rgba) for k, (tm, rgba, grp) in all_tm.items()]
-    render_mesh_view(canvas, (30, 102, 790, 585), v1_items, -138, 24, "1. 成品前 3/4 视角（+60mm 延鼻舱 / +16° 向上上反角）", "零配重静稳定 SM=+12.3% · 桨距机翼后缘 +29.5mm", 1.08)
+    v1_items = [(tm, ((182, 192, 206, 255) if k in ("01a_fuselage_front", "01b_fuselage_rear") else (238, 240, 244, 255)) if grp == "skeleton" else rgba) for k, (tm, rgba, grp) in all_tm.items()]
+    render_mesh_view(canvas, (30, 102, 790, 585), v1_items, -138, 24, "1. 成品前 3/4 视角（两段互锁机身 / +16° 向上上反角）", "零配重静稳定 SM=+12.3% · 依然只有 1 处机身对接缝！", 1.08)
     render_mesh_view(canvas, (810, 102, 1570, 585), v1_items, -42, 20, "2. 成品后 3/4 视角（Ø180×180 大螺距优化桨）", "双尾撑间距 220mm 净隙足；爬升率 +108% / η_p=70.3%", 1.12)
     v3_items = [(tm, rgba) for k, (tm, rgba, grp) in all_tm.items() if grp in ("skeleton", "prop", "drivetrain", "clips")]
-    render_mesh_view(canvas, (30, 603, 790, 1074), v3_items, -126, 34, "3. 裸机加固骨架分解（含 07 延鼻电池舱 + 12 片夹板）", "蓝=延鼻舱  蓝灰=机身  白=中翼  绿=外翼  金=夹板  橙=尾撑  红=Ø180桨", 1.10)
+    render_mesh_view(canvas, (30, 603, 790, 1074), v3_items, -126, 34, "3. 裸机加固骨架分解（01a前段 + 01b后段 + 12片夹板）", "蓝=01a前机身  蓝灰=01b后机身  白=中翼  绿=外翼  金=夹板  橙=尾撑  红=Ø180桨", 1.10)
     draw_p2s_plates_panel(canvas, (810, 603, 1570, 1074), plate_info)
     canvas.convert("RGB").save(out_path)
 
@@ -1528,10 +1519,10 @@ def render_shapes_comparison_png(comps_tb: Dict[str, Tuple[m3d.Manifold, Tuple[i
     draw.rectangle([18, 18, 1582, 84], fill=(28, 48, 76, 255))
     draw.text((38, 30), "4 种适合「130马达 + 102050 + 报纸蒙皮」的后推飞机外形对比", font=load_font(26, bold=True), fill=(255, 255, 255, 255))
 
-    tb_items = [(manifold_to_trimesh(v[0]), ((182, 192, 206, 255) if k == "01_fuselage" else (238, 240, 244, 255)) if v[2] == "skeleton" else v[1]) for k, v in comps_tb.items()]
+    tb_items = [(manifold_to_trimesh(v[0]), ((182, 192, 206, 255) if k in ("01a_fuselage_front", "01b_fuselage_rear") else (238, 240, 244, 255)) if v[2] == "skeleton" else v[1]) for k, v in comps_tb.items()]
     cards = [
-        ((30, 102, 790, 582), tb_items, "★ 方案 1（当前推荐·已出全部 STL）：双尾撑后推", "翼展 840mm｜AUW ~86g｜翼载荷 8.6g/dm²｜Ø170大桨净隙足",
-         ["[优] 自由飞最稳、容错率最高，报纸最容易蒙平整", "[优] 推力线贴近重心，通电不猛抬头也不低头", "[优] 双尾撑保护大桨；已通过 SF>=2.27 与零碰桨验证", "[注] 零件数稍多（P2S 共 5 盘，仅需几处点胶）"], (34, 130, 75, 255)),
+        ((30, 102, 790, 582), tb_items, "★ 方案 1（当前推荐·极限 3 盘）：双尾撑后推", "翼展 840mm｜AUW ~98g｜翼载荷 9.7g/dm²｜Ø180×180 优化桨",
+         ["[优] 自由飞最稳、容错率最高，报纸最容易蒙平整", "[优] 推力线贴近重心，通电不猛抬头也不低头", "[优] MIT 三大求解器验证优化，SF≥2.63 且零碰桨", "[注] 全机已极限压缩为 Bambu Lab P2S 3 盘直打！"], (34, 130, 75, 255)),
         ((810, 102, 1570, 582), build_canard_demo(prop_a), "方案 2（外形最帅·备选黑马）：鸭翼后推 Canard", "翼展 800mm｜机身极短 ~350mm｜失速自动改出",
          ["[优] 无尾撑！后推大桨在尾部完全开放、零遮挡", "[优] 先失速的是前鸭翼，天然防螺旋失速，科幻感拉满", "[注] 前鸭翼接地容易先磕碰（需橡皮筋缓冲安装）", "[注] 翼尖双垂尾航向安定力臂较短，需精准调重心"], (30, 88, 168, 255)),
         ((30, 600, 790, 1076), build_flyingwing_demo(prop_a), "方案 3（最轻最简·极速打印）：后掠飞翼后推", "翼展 780mm｜骨架仅 ~20g｜2–3 盘快速打完",
@@ -1607,8 +1598,8 @@ def render_blueprint_png(output_path: str, total_pla_g: float, auw_direct_g: flo
     img = Image.new("RGB", (1600, 960), (248, 250, 253))
     draw = ImageDraw.Draw(img)
     draw.rectangle([18, 18, 1582, 84], fill=(28, 48, 76))
-    draw.text((38, 30), "840mm 贴合强化版 · 双尾撑后推飞机工程尺寸图 (全贴合前后缘 / 抗翘尾翼 / SF≥2.5)", font=load_font(22, True), fill=(255, 255, 255))
-    draw.text((1115, 40), f"PLA骨架: {total_pla_g:.1f}g  |  直驱: {auw_direct_g:.1f}g  |  减速: {auw_geared_g:.1f}g", font=load_font(15), fill=(195, 224, 255))
+    draw.text((38, 30), "840mm v1.2 极限 3 盘版 · 双尾撑后推飞机工程尺寸图 (MIT 优化 / 已去小桨 / SF≥2.6)", font=load_font(22, True), fill=(255, 255, 255))
+    draw.text((1165, 40), f"PLA骨架: {total_pla_g:.1f}g  |  整机 AUW: {auw_geared_g:.1f}g", font=load_font(15), fill=(195, 224, 255))
     ink, blue, red, green, skin = (25, 38, 56), (30, 88, 168), (195, 55, 45), (34, 130, 75), (225, 238, 252)
 
     draw.rectangle([38, 104, 930, 560], outline=(180, 194, 212), width=2)
@@ -1631,7 +1622,7 @@ def render_blueprint_png(output_path: str, total_pla_g: float, auw_direct_g: flo
     draw.text((570, 160), f"中翼左/右: 210×120mm ×2\n外翼左/右: 210×120mm ×2\n翼面积: 10.08 dm² | AR=7.0\n绿线=尾撑正对翼肋 (±110mm)\n红线={DIHEDRAL_DEG:.0f}°上反折弯线", font=load_font(14), fill=green)
 
     draw.rectangle([38, 580, 930, 930], outline=(180, 194, 212), width=2)
-    draw.text((54, 590), f"2. 侧视图 — Prop A 距机翼后缘 +{PROP_A_X0-WING_TE_X:.1f}mm｜Prop B 距后缘 +{PROP_B_X0-WING_TE_X:.1f}mm", font=load_font(18, True), fill=ink)
+    draw.text((54, 590), f"2. 侧视图 — Prop A Ø{int(PROP_A_D)}×{int(PROP_A_PITCH)} 距机翼后缘 +{PROP_A_X0-WING_TE_X:.1f}mm", font=load_font(18, True), fill=ink)
     sx0, sy0, ssc = 152.0, 825.0, 1.28
     sv = lambda x, z: (sx0 + x * ssc, sy0 - z * ssc)
     draw.rectangle([sv(0, 6.5), sv(FUS_LEN, 0)], outline=ink, width=2)
@@ -1646,24 +1637,22 @@ def render_blueprint_png(output_path: str, total_pla_g: float, auw_direct_g: flo
     draw.text((sv(PROP_A_X0 + 12, 54)[0], sv(PROP_A_X0 + 12, 54)[1]), f"Prop A Ø{int(PROP_A_D)}\n(+{PROP_A_X0-WING_TE_X:.1f}mm)", font=load_font(12, True), fill=red)
 
     draw.rectangle([950, 104, 1562, 930], outline=(180, 194, 212), width=2)
-    draw.text((968, 118), "3. v1.1 MIT 气动实算优化核心升级点", font=load_font(19, True), fill=ink)
+    draw.text((968, 118), "3. v1.2 极限 3 盘直打版核心升级点", font=load_font(19, True), fill=ink)
     notes = [
-        "[优] XFOIL 翼型 Z_PEAK=8.0mm (L/D 35.6→42.7, +20%!)",
-        "[优] 新增 07 延鼻电池舱 +60mm (零配重 SM -1.4%→+12.3%!)",
-        f"[优] 安装角 {WING_INCIDENCE_DEG:.1f}° / 上反角 {DIHEDRAL_DEG:.0f}° / 梢比 {TAPER_TIP:.2f} (B=1.06 自动改平!)",
-        f"[优] QPROP 优化 Prop A Ø{int(PROP_A_D)}×{int(PROP_A_PITCH)} (爬升率 +108%!)",
-        "[优] 机身纵梁升至 6.5mm + 主翼底翼缘加宽至 4.2mm",
-        "[优] 全部 12 零件依然装进 P2S 5 盘 (PLATE_3 空角放下 07!)",
+        "[优] 机身在 X=148mm 两段均分互锁 (仍只有 1 处对接缝!)",
+        "[优] 已移除不常用的直驱小桨 Prop B，精简打印时间",
+        f"[优] MIT 实算优化: L/D=42.7 / SM=+12.3% / B=1.06 / η_p=70.3%",
+        f"[优] Prop A Ø{int(PROP_A_D)}×{int(PROP_A_PITCH)} (距后缘 +{PROP_A_X0-WING_TE_X:.1f}mm, collide=0)",
+        "[优] 全部 11 件压缩进 P2S 3 盘 (物理极限!)",
         "",
-        "直接拖进 Bambu Studio 的 5 盘 STL（树形支撑）：",
-        "  • PLATE_1: 中翼左 + 中翼右 (246×210, 0.2mm)",
-        "  • PLATE_2: 外翼左 + 外翼右 (246×210, 0.2mm)",
-        "  • PLATE_3: 机身 + 12夹板 + 07延鼻舱 (≤248×248)",
-        "  • PLATE_4: 强化尾撑U架 + 抗翘垂尾 (244×230, 0.2mm)",
-        f"  • PLATE_5: Ø{int(PROP_A_D)}×{int(PROP_A_PITCH)}桨 + Prop B + 传动 (0.12mm)",
+        "直接拖进 Bambu Studio 的 3 盘 STL（Tree Slim）：",
+        "  • PLATE_1: 中翼左/右 + 01a前机身 (246×240, 0.2mm)",
+        "  • PLATE_2: 外翼左/右 + 01b后机身 (246×241, 0.2mm)",
+        "  • PLATE_3: 尾撑U架内嵌双垂尾+12夹板+桨+传动 (0.16mm)",
         "",
+        "P2S 切片设置：Arachne / 2墙 / 100%填充 / Aux Fan 0%",
+        "  → 顶部 Z 距 0.22–0.24mm，等热床 <35℃ 再取件！",
         "气动验证报告图：aero/aero_validation_report.png",
-        "  → XFOIL 6.99 + AVL 3.52 + QPROP 1.22 实测对比",
         "想看马达/齿轮/桨怎么连接？请打开同目录：",
         "  → drivetrain_exploded_view.png",
     ]
@@ -1706,10 +1695,10 @@ def main() -> None:
     solids: Dict[str, m3d.Manifold] = {}
     errors: List[str] = []
 
-    fus_canon = build_fuselage_onepiece_canonical()
-    fus_export = ground_to_zero(fus_canon.rotate([0.0, 0.0, 45.0]))
-    nose_ext_canon = build_nose_extension_canonical()
-    nose_ext_export = ground_to_zero(nose_ext_canon)
+    fus_f_canon = build_fuselage_front_canonical()
+    fus_r_canon = build_fuselage_rear_canonical()
+    fus_f_export = ground_to_zero(fus_f_canon)
+    fus_r_export = ground_to_zero(fus_r_canon)
     wing_cl = build_wing_center_half(mirror_y=True)
     wing_cr = build_wing_center_half(mirror_y=False)
     wing_ol = build_wing_outer_half(mirror_y=True)
@@ -1719,17 +1708,25 @@ def main() -> None:
     clips = build_wing_clips()
     prop_a_canon = build_prop_a(ground=False)
     prop_a = ground_to_zero(prop_a_canon)
-    prop_b = build_prop_b()
     gb_set, gb_parts = build_gearbox_set()
     gb_parts["prop_a_canon"] = prop_a_canon
 
-    # Remove stale Prop A STL if diameter/pitch changed
-    stale_prop = os.path.join(STL_DIR, "prop_A_pusher_170x105.stl")
-    if os.path.exists(stale_prop) and PROP_A_STL_NAME != "prop_A_pusher_170x105.stl":
-        os.remove(stale_prop)
+    # Remove stale files from prior v1.0/v1.1 5-plate layout
+    stale_names = [
+        "01_fuselage_onepiece.stl", "07_nose_extension.stl",
+        "prop_A_pusher_170x105.stl", "prop_B_pusher_105x52.stl",
+        "PLATE_1_center_wings.stl", "PLATE_2_outer_wings.stl",
+        "PLATE_3_fuselage_and_clips.stl", "PLATE_4_tail_u_and_fins.stl",
+        "PLATE_5_props_and_gearbox.stl",
+    ]
+    for sn in stale_names:
+        sp = os.path.join(STL_DIR, sn)
+        if os.path.exists(sp):
+            os.remove(sp)
 
     specs = [
-        ("01_fuselage_onepiece.stl", fus_export, 1, True),
+        ("01a_fuselage_front.stl", fus_f_export, 1, True),
+        ("01b_fuselage_rear.stl", fus_r_export, 1, True),
         ("02a_wing_center_L.stl", wing_cl, 1, True),
         ("02b_wing_center_R.stl", wing_cr, 1, True),
         ("03a_wing_outer_L.stl", wing_ol, 1, True),
@@ -1737,9 +1734,7 @@ def main() -> None:
         ("04_tail_u_frame.stl", tail_u, 1, True),
         ("05_tail_vstab.stl", vstab, 2, True),
         ("06_wing_clips.stl", clips, 1, True),
-        ("07_nose_extension.stl", nose_ext_export, 1, True),
         (PROP_A_STL_NAME, prop_a, 1, False),
-        ("prop_B_pusher_105x52.stl", prop_b, 1, False),
         ("gearbox_3p2_set.stl", gb_set, 1, False),
     ]
 
@@ -1764,25 +1759,26 @@ def main() -> None:
             skel_g += tg
         print(f"{fname:<36} {qty:>3} {ext[0]:5.1f}×{ext[1]:5.1f}×{ext[2]:5.1f}   {ug:8.2f} {tg:8.2f} {'OK' if wt_ok else 'FAIL':>4} {'OK' if p2s_ok else 'FAIL':>4} {n_sh:>2}{'OK' if sh_ok else '!':>2}")
 
-    # Build 5 Ready-to-Slice Bambu Lab P2S Build Plates (ALL <= 248 x 248 mm!)
-    p1_parts = [wing_cl, wing_cr.translate([WING_CHORD + 6.0, 0.0, 0.0])]
-    p2_parts = [wing_ol, wing_or.translate([WING_CHORD + 6.0, 0.0, 0.0])]
-    f_bb = fus_export.bounding_box()
-    f_ctr = fus_export.translate([124.0 - 0.5 * (f_bb[0] + f_bb[3]), 124.0 - 0.5 * (f_bb[1] + f_bb[4]), 0.0])
-    # Pack 07_nose_extension (78 x 28 mm) cleanly in empty bottom-right corner of PLATE_3!
-    p3_parts = [f_ctr, clips.translate([2.0, 196.0, 0.0]), nose_ext_export.translate([166.0, 4.0, 0.0])]
+    # Build EXTREME 3 Ready-to-Slice Bambu Lab P2S Build Plates (ALL <= 248 x 248 mm, ZERO Prop B!)
+    p1_parts = [wing_cl, wing_cr.translate([WING_CHORD + 6.0, 0.0, 0.0]), fus_f_export.translate([10.0, 214.0, 0.0])]
+    p2_parts = [wing_ol, wing_or.translate([WING_CHORD + 6.0, 0.0, 0.0]), fus_r_export.translate([40.0, 214.0, 0.0])]
+    prop_a_rot = ground_to_zero(prop_a.rotate([0.0, 0.0, 90.0]))
+    gb_rot = ground_to_zero(gb_set.rotate([0.0, 0.0, 90.0]))
     v_rot = ground_to_zero(vstab)
-    vbb = v_rot.bounding_box()
-    vw, vh = vbb[3] - vbb[0], vbb[4] - vbb[1]
-    p4_parts = [tail_u, v_rot.translate([28.0, 18.0, 0.0]), v_rot.translate([28.0, 230.0 - 18.0 - vh, 0.0])]
-    p5_parts = [prop_a.translate([0.0, 0.0, 0.0]), prop_b.translate([0.0, 42.0, 0.0]), gb_set.translate([112.0, 42.0, 0.0])]
+    # Nested cleanly inside 04_tail_u_frame's 156 x 214 mm hollow U-bay (>= 3 mm gaps!)
+    p3_parts = [
+        tail_u,
+        prop_a_rot.translate([8.0, 25.0, 0.0]),
+        v_rot.translate([44.0, 11.0, 0.0]),
+        v_rot.translate([44.0, 140.2, 0.0]),
+        clips.translate([44.0, 92.8, 0.0]),
+        gb_rot.translate([132.5, 87.0, 0.0]),
+    ]
 
     plates = [
-        ("PLATE_1_center_wings.stl", p1_parts, "PLATE 1: 中翼左/右", "green"),
-        ("PLATE_2_outer_wings.stl", p2_parts, "PLATE 2: 外翼左/右", "teal"),
-        ("PLATE_3_fuselage_and_clips.stl", p3_parts, "PLATE 3: 机身+夹板+延鼻", "blue"),
-        ("PLATE_4_tail_u_and_fins.stl", p4_parts, "PLATE 4: 尾撑U架+垂尾", "orange"),
-        ("PLATE_5_props_and_gearbox.stl", p5_parts, "PLATE 5: 桨+全打印传动", "red"),
+        ("PLATE_1_center_wings_and_front_fus.stl", p1_parts, "PLATE 1: 中翼+前机身", "green"),
+        ("PLATE_2_outer_wings_and_rear_fus.stl", p2_parts, "PLATE 2: 外翼+后机身", "teal"),
+        ("PLATE_3_tail_clips_prop_gearbox.stl", p3_parts, "PLATE 3: 尾+夹板+桨+传动", "orange"),
     ]
     print("-" * 92)
     plate_info = []
@@ -1805,13 +1801,11 @@ def main() -> None:
     print(f"{'assembly_preview.stl':<36}   1 {asm_tm.extents[0]:5.1f}×{asm_tm.extents[1]:5.1f}×{asm_tm.extents[2]:5.1f}   {'(ref)':>8} {'(ref)':>8} {'OK' if asm_tm.is_watertight else 'FAIL':>4} {'REF':>4}")
 
     # Automated 3D Swept-Cylinder Propeller Clearance Gate!
-    errors.extend(verify_prop_clearances(comps, prop_b))
+    errors.extend(verify_prop_clearances(comps))
 
     pa_g = float(manifold_to_trimesh(prop_a).volume) * 1e-3 * PLA_DENSITY_G_CM3
-    pb_g = float(manifold_to_trimesh(prop_b).volume) * 1e-3 * PLA_DENSITY_G_CM3
     gb_g = float(manifold_to_trimesh(gb_set).volume) * 1e-3 * PLA_DENSITY_G_CM3
     skin_glue_g = 9.0
-    auw_direct = skel_g + 18.0 + 20.0 + skin_glue_g + 2.0 + pb_g
     auw_geared = skel_g + 18.0 + 20.0 + skin_glue_g + 2.0 + pa_g + gb_g
     area_dm2 = WING_SPAN * WING_CHORD / 10000.0
 
@@ -1821,7 +1815,7 @@ def main() -> None:
     v_cruise_hg = math.sqrt((2.0 * auw_geared_hg * 1e-3 * 9.81) / (1.225 * (WING_SPAN * WING_CHORD * 1e-6) * 0.65))
     print(f"Reinforced PLA Skeleton     : {skel_g:.2f} g")
     print(f"Geared 3.2:1 set (4 pcs)    : {gb_g:.2f} g")
-    print(f"Estimated AUW (Direct B)    : {auw_direct:.2f} g | W/S = {auw_direct / area_dm2:.2f} g/dm²")
+    print(f"Prop A (Ø180×180)           : {pa_g:.2f} g")
     print(f"Estimated AUW (Geared A)    : {auw_geared:.2f} g | W/S = {auw_geared / area_dm2:.2f} g/dm² | V_cruise≈{v_cruise:.1f} m/s")
     print(f"With +3.0g Hot-Glue Budget  : {auw_geared_hg:.2f} g | W/S = {auw_geared_hg / area_dm2:.2f} g/dm² | V_cruise≈{v_cruise_hg:.1f} m/s")
 
@@ -1840,9 +1834,9 @@ def main() -> None:
 
     export_colored_glb(comps, GLB_PATH)
     render_assembled_3d_preview(comps, plate_info, PREVIEW_3D_PATH)
-    render_drivetrain_exploded_png(fus_canon, gb_parts, prop_a_canon, DRIVETRAIN_PATH)
-    render_blueprint_png(BLUEPRINT_PATH, skel_g, auw_direct, auw_geared)
-    render_shapes_comparison_png(comps, prop_a, prop_b, SHAPES_PATH)
+    render_drivetrain_exploded_png(fus_r_canon, gb_parts, prop_a_canon, DRIVETRAIN_PATH)
+    render_blueprint_png(BLUEPRINT_PATH, skel_g, 0.0, auw_geared)
+    render_shapes_comparison_png(comps, prop_a, prop_a, SHAPES_PATH)
     render_wing_clips_guide_png(comps, CLIPS_GUIDE_PATH)
     print(f"\nGenerated GLB + 5 PNG previews:\n  {GLB_PATH}\n  {PREVIEW_3D_PATH}\n  {DRIVETRAIN_PATH}\n  {BLUEPRINT_PATH}\n  {SHAPES_PATH}\n  {CLIPS_GUIDE_PATH}")
 
@@ -1851,7 +1845,7 @@ def main() -> None:
         for e in errors:
             print("  -", e)
         raise SystemExit(1)
-    print("\nALL 840 mm FLUSH-GLUING, REINFORCED P2S, CLEARANCE & PLA SF>=2.5 CHECKS PASSED.")
+    print("\nALL 840 mm 3-PLATE P2S, FLUSH-GLUING, CLEARANCE & PLA SF>=2.5 CHECKS PASSED.")
 
 
 if __name__ == "__main__":
