@@ -40,7 +40,7 @@ PLA_RHO_T_MM3 = 1.24e-9
 PLA_SIG_XY = 45.0
 PLA_SIG_Z = 15.0
 
-AUW_KG = 0.12427  # v1.3.1 reinforced real STL sum AUW incl. TP4056 + switch + extra wires (124.27 g)
+AUW_KG = 0.12636  # v1.3.2 zero-ballast real STL sum AUW incl. TP4056 + switch + extra wires (126.36 g)
 G_ACC = 9.81
 
 
@@ -659,12 +659,12 @@ def main() -> None:
     print(f"  [CCX] case3a_tower   : {t_3a:.1f}s | VM_neck(p99.5)={vm_3a_p995:.2f} | SZZ={szz_3a_p995:.2f} MPa | SF_Z={PLA_SIG_Z/max(szz_3a_p995,0.05):.2f} | defl={defl_3a:.3f} mm | eq_err={eq_3a:.3f}%")
 
     # Case 3b: Stepped male plug 6G nose battery slam (Fix X >= 28.0, apply 6G shear + bending couple on plug X <= 17.5!)
-    fix_f3b = [i + 1 for i in np.where((n_f[:, 0] >= 28.0) & (n_f[:, 0] <= 125.0))[0]]
+    fix_f3b = [i + 1 for i in np.where((n_f[:, 0] >= 28.0) & (n_f[:, 0] <= 145.0))[0]]
     plug_ids = np.where((n_f[:, 0] <= 16.5))[0]
-    plug_top = plug_ids[n_f[plug_ids, 2] >= 5.0]
+    plug_top = plug_ids[n_f[plug_ids, 2] >= 5.8]
     plug_bot = plug_ids[n_f[plug_ids, 2] <= 2.5]
     F_6g = 6.0 * 0.020 * G_ACC  # 1.177 N
-    M_6g = F_6g * 163.0         # 191.9 N·mm (battery CG to split X=148)
+    M_6g = F_6g * 190.5         # 224.3 N·mm (v1.3.2 bat CG -62.5 to split X=128.0 = 190.5 mm!)
     z_arm = max(3.5, float(n_f[plug_top, 2].mean() - n_f[plug_bot, 2].mean()))
     Fx_c = M_6g / z_arm
     cloads_3b = [(int(nid) + 1, 3, -F_6g / len(plug_ids)) for nid in plug_ids]
@@ -679,7 +679,7 @@ def main() -> None:
     eq_3b = float(np.linalg.norm(rf_3b + f_app_3b) / np.linalg.norm(f_app_3b) * 100.0)
     results["case3b_fus_stepped_plug"] = {
         "part": "01b_fuselage_rear.stl",
-        "load_case": "6G nose battery slam (1.18 N + 192 N·mm moment on stepped plug)",
+        "load_case": "6G nose battery slam (1.18 N + 224 N·mm moment on stepped plug)",
         "element_type": et_f,
         "nodes": len(n_f),
         "elements": len(e_f),
