@@ -1,0 +1,19 @@
+{
+  "name": "v1_1_optimized",
+  "nose_ext_mm": 60.0,
+  "z_le": 1.35,
+  "z_peak": 8.0,
+  "z_te": 1.0,
+  "crest_exp": 0.72,
+  "taper_tip": 0.5,
+  "wing_inc_deg": 4.0,
+  "dihedral_deg": 16.0,
+  "vstab_height_mm": 74.0,
+  "bat_x_center": 45.0,
+  "prop_a_d_mm": 180.0,
+  "prop_a_pitch_mm": 180.0,
+  "prop_a_chord_scale": 1.2,
+  "prop_a_twist_bias_deg": 0.0,
+  "auw_geared_g": 97.93,
+  "auw_direct_g": 91.88
+}
