@@ -1,0 +1,344 @@
+{
+  "version": "h2s_monolithic_v1.3.2",
+  "mass_total_g": 116.18,
+  "cg_nose_mm": [
+    312.15,
+    21.44
+  ],
+  "cg_canon_x_mm": 212.15,
+  "cg_marker_canon_x_mm": 211.8,
+  "cg_breakdown": [
+    {
+      "part": "01_fuselage_onepiece",
+      "mass_g": 10.493,
+      "x_nose_mm": 239.26,
+      "z_mm": 5.78
+    },
+    {
+      "part": "02_wing_center_onepiece",
+      "mass_g": 13.324,
+      "x_nose_mm": 329.38,
+      "z_mm": 24.83
+    },
+    {
+      "part": "03a_wing_outer_L",
+      "mass_g": 8.28,
+      "x_nose_mm": 329.72,
+      "z_mm": 51.15
+    },
+    {
+      "part": "03b_wing_outer_R",
+      "mass_g": 8.28,
+      "x_nose_mm": 329.72,
+      "z_mm": 51.15
+    },
+    {
+      "part": "04_tail_u_frame",
+      "mass_g": 14.727,
+      "x_nose_mm": 542.01,
+      "z_mm": 34.0
+    },
+    {
+      "part": "06_wing_clips_h2s",
+      "mass_g": 1.229,
+      "x_nose_mm": 320.14,
+      "z_mm": 25.86
+    },
+    {
+      "part": "gearbox_3p2_set",
+      "mass_g": 2.061,
+      "x_nose_mm": 419.0,
+      "z_mm": 23.7
+    },
+    {
+      "part": "prop_A_pusher_180x180",
+      "mass_g": 5.788,
+      "x_nose_mm": 433.4,
+      "z_mm": 23.7
+    },
+    {
+      "part": "102050_LiPo",
+      "mass_g": 20.0,
+      "x_nose_mm": 37.5,
+      "z_mm": 6.1
+    },
+    {
+      "part": "TP4056_charger",
+      "mass_g": 2.0,
+      "x_nose_mm": 81.0,
+      "z_mm": 3.5
+    },
+    {
+      "part": "mini_slide_switch",
+      "mass_g": 0.5,
+      "x_nose_mm": 105.0,
+      "z_mm": 3.2
+    },
+    {
+      "part": "130_motor",
+      "mass_g": 18.0,
+      "x_nose_mm": 398.5,
+      "z_mm": 8.6
+    },
+    {
+      "part": "wires_total",
+      "mass_g": 2.5,
+      "x_nose_mm": 190.0,
+      "z_mm": 7.0
+    },
+    {
+      "part": "skin_wings_paper",
+      "mass_g": 5.8,
+      "x_nose_mm": 338.0,
+      "z_mm": 26.5
+    },
+    {
+      "part": "skin_tail_paper",
+      "mass_g": 2.2,
+      "x_nose_mm": 578.0,
+      "z_mm": 27.6
+    },
+    {
+      "part": "misc_glue_pins",
+      "mass_g": 1.0,
+      "x_nose_mm": 315.0,
+      "z_mm": 16.0
+    }
+  ],
+  "xfoil_root_43k": {
+    "n": 19,
+    "CL_max": 1.1646,
+    "alpha_stall": 8.0,
+    "LD_max": 43.842696629213485,
+    "CL_LD_max": 0.9755,
+    "alpha_LD_max": 5.0,
+    "CD_LD_max": 0.02225,
+    "endur_max": 43.302293098080575,
+    "CL_endur": 0.9755,
+    "alpha_endur": 5.0,
+    "CD_endur": 0.02225,
+    "CD0_min": 0.02225,
+    "CM0": -0.082,
+    "CL0": 0.2644216783216784,
+    "CL_a": 8.067966961058243,
+    "alpha_L0": -1.8778269981426485
+  },
+  "avl_cases": [
+    {
+      "label": "H2S 零配重",
+      "mass_g": 116.18,
+      "x_cg_mm": 312.15,
+      "x_np_mm": 326.13,
+      "SM_pct": 11.65,
+      "CL_trim": 0.788,
+      "alpha_trim_deg": 2.85,
+      "V_trim_ms": 4.84,
+      "V_stall_ms": 3.99,
+      "stall_margin_pct": 21.3,
+      "e_oswald": 0.938,
+      "spiral_B": 1.475,
+      "LD_aircraft": 11.0,
+      "V_sink_ms": 0.44
+    },
+    {
+      "label": "+3g热熔胶",
+      "mass_g": 119.18,
+      "x_cg_mm": 312.6,
+      "x_np_mm": 326.31,
+      "SM_pct": 11.43,
+      "CL_trim": 0.814,
+      "alpha_trim_deg": 3.17,
+      "V_trim_ms": 4.82,
+      "V_stall_ms": 4.04,
+      "stall_margin_pct": 19.4,
+      "e_oswald": 0.941,
+      "spiral_B": 1.492,
+      "LD_aircraft": 11.04,
+      "V_sink_ms": 0.437
+    },
+    {
+      "label": "电池靠前3mm",
+      "mass_g": 116.18,
+      "x_cg_mm": 311.64,
+      "x_np_mm": 325.95,
+      "SM_pct": 11.93,
+      "CL_trim": 0.76,
+      "alpha_trim_deg": 2.5,
+      "V_trim_ms": 4.93,
+      "V_stall_ms": 3.99,
+      "stall_margin_pct": 23.5,
+      "e_oswald": 0.935,
+      "spiral_B": 1.459,
+      "LD_aircraft": 10.95,
+      "V_sink_ms": 0.45
+    },
+    {
+      "label": "电池靠后3mm",
+      "mass_g": 116.18,
+      "x_cg_mm": 312.67,
+      "x_np_mm": 326.33,
+      "SM_pct": 11.38,
+      "CL_trim": 0.818,
+      "alpha_trim_deg": 3.22,
+      "V_trim_ms": 4.75,
+      "V_stall_ms": 3.99,
+      "stall_margin_pct": 19.1,
+      "e_oswald": 0.941,
+      "spiral_B": 1.495,
+      "LD_aircraft": 11.04,
+      "V_sink_ms": 0.43
+    }
+  ],
+  "qprop_results": {
+    "std_130": {
+      "4.15V": {
+        "T0_g": 33.01,
+        "T0_over_W": 0.284,
+        "rpm0_prop": 2047.0,
+        "I0_A": 1.27,
+        "Vy_max_ms": 0.603,
+        "V_climb_ms": 4.5,
+        "T_climb_g": 25.42,
+        "D_climb_g": 9.87,
+        "rpm_prop_climb": 2335.0,
+        "rpm_mot_climb": 7472.0,
+        "eta_prop_climb_pct": 65.0,
+        "I_climb_A": 1.13,
+        "V_max_level_ms": 7.63,
+        "est_powered_min_800mAh": 42.7
+      },
+      "3.70V": {
+        "T0_g": 27.54,
+        "T0_over_W": 0.237,
+        "rpm0_prop": 1872.0,
+        "I0_A": 1.1,
+        "Vy_max_ms": 0.397,
+        "V_climb_ms": 4.5,
+        "T_climb_g": 20.12,
+        "D_climb_g": 9.87,
+        "rpm_prop_climb": 2175.0,
+        "rpm_mot_climb": 6960.0,
+        "eta_prop_climb_pct": 67.4,
+        "I_climb_A": 0.95,
+        "V_max_level_ms": 6.8,
+        "est_powered_min_800mAh": 50.3
+      },
+      "3.40V": {
+        "T0_g": 24.04,
+        "T0_over_W": 0.207,
+        "rpm0_prop": 1749.0,
+        "I0_A": 1.0,
+        "Vy_max_ms": 0.269,
+        "V_climb_ms": 4.0,
+        "T_climb_g": 18.04,
+        "D_climb_g": 10.24,
+        "rpm_prop_climb": 2009.0,
+        "rpm_mot_climb": 6429.0,
+        "eta_prop_climb_pct": 65.3,
+        "I_climb_A": 0.87,
+        "V_max_level_ms": 6.19,
+        "est_powered_min_800mAh": 55.2
+      }
+    },
+    "fast_3v": {
+      "4.15V": {
+        "T0_g": 37.13,
+        "T0_over_W": 0.32,
+        "rpm0_prop": 2170.0,
+        "I0_A": 1.84,
+        "Vy_max_ms": 0.824,
+        "V_climb_ms": 5.0,
+        "T_climb_g": 29.14,
+        "D_climb_g": 10.0,
+        "rpm_prop_climb": 2534.0,
+        "rpm_mot_climb": 8109.0,
+        "eta_prop_climb_pct": 66.6,
+        "I_climb_A": 1.67,
+        "V_max_level_ms": 8.59,
+        "est_powered_min_800mAh": 28.7
+      },
+      "3.70V": {
+        "T0_g": 31.3,
+        "T0_over_W": 0.269,
+        "rpm0_prop": 1994.0,
+        "I0_A": 1.61,
+        "Vy_max_ms": 0.583,
+        "V_climb_ms": 5.0,
+        "T_climb_g": 23.55,
+        "D_climb_g": 10.0,
+        "rpm_prop_climb": 2378.0,
+        "rpm_mot_climb": 7610.0,
+        "eta_prop_climb_pct": 68.6,
+        "I_climb_A": 1.43,
+        "V_max_level_ms": 7.76,
+        "est_powered_min_800mAh": 33.5
+      },
+      "3.40V": {
+        "T0_g": 27.54,
+        "T0_over_W": 0.237,
+        "rpm0_prop": 1872.0,
+        "I0_A": 1.46,
+        "Vy_max_ms": 0.437,
+        "V_climb_ms": 4.5,
+        "T_climb_g": 21.16,
+        "D_climb_g": 9.87,
+        "rpm_prop_climb": 2208.0,
+        "rpm_mot_climb": 7066.0,
+        "eta_prop_climb_pct": 66.9,
+        "I_climb_A": 1.3,
+        "V_max_level_ms": 7.17,
+        "est_powered_min_800mAh": 36.8
+      }
+    },
+    "slow_6v": {
+      "4.15V": {
+        "T0_g": 29.44,
+        "T0_over_W": 0.253,
+        "rpm0_prop": 1934.0,
+        "I0_A": 0.88,
+        "Vy_max_ms": 0.428,
+        "V_climb_ms": 4.5,
+        "T_climb_g": 20.91,
+        "D_climb_g": 9.87,
+        "rpm_prop_climb": 2200.0,
+        "rpm_mot_climb": 7040.0,
+        "eta_prop_climb_pct": 67.0,
+        "I_climb_A": 0.73,
+        "V_max_level_ms": 6.76,
+        "est_powered_min_800mAh": 65.4
+      },
+      "3.70V": {
+        "T0_g": 24.41,
+        "T0_over_W": 0.21,
+        "rpm0_prop": 1763.0,
+        "I0_A": 0.76,
+        "Vy_max_ms": 0.251,
+        "V_climb_ms": 4.0,
+        "T_climb_g": 17.53,
+        "D_climb_g": 10.24,
+        "rpm_prop_climb": 1992.0,
+        "rpm_mot_climb": 6374.0,
+        "eta_prop_climb_pct": 65.6,
+        "I_climb_A": 0.64,
+        "V_max_level_ms": 5.94,
+        "est_powered_min_800mAh": 75.5
+      },
+      "3.40V": {
+        "T0_g": 21.21,
+        "T0_over_W": 0.183,
+        "rpm0_prop": 1644.0,
+        "I0_A": 0.68,
+        "Vy_max_ms": 0.143,
+        "V_climb_ms": 4.0,
+        "T_climb_g": 14.4,
+        "D_climb_g": 10.24,
+        "rpm_prop_climb": 1881.0,
+        "rpm_mot_climb": 6019.0,
+        "eta_prop_climb_pct": 67.4,
+        "I_climb_A": 0.56,
+        "V_max_level_ms": 5.31,
+        "est_powered_min_800mAh": 86.4
+      }
+    }
+  }
+}
