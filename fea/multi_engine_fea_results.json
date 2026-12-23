@@ -1,0 +1,266 @@
+[
+  {
+    "tag": "case1a_boom_6g",
+    "title": "加固尾撑鞍座 (6G甩尾 0.45N)",
+    "limit_mpa": 45.0,
+    "total_load_N": [
+      0.0,
+      0.0,
+      -0.45
+    ],
+    "calculix": {
+      "engine": "CalculiX 2.24 (C3D10)",
+      "ndofs": 5589,
+      "nelems": 777,
+      "solve_s": 0.13,
+      "vm_p995_mpa": 8.07,
+      "vm_max_mpa": 22.03,
+      "disp_max_mm": 0.9496,
+      "reaction_N": [
+        -0.0,
+        -0.0,
+        0.45
+      ],
+      "sf_p995": 5.58,
+      "eq_err_pct": 0.0
+    },
+    "ngsolve": {
+      "engine": "NGSolve 6.2.2608 (H1 p=2)",
+      "ndofs": 5589,
+      "nelems": 777,
+      "solve_s": 0.13,
+      "vm_p995_mpa": 6.91,
+      "vm_max_mpa": 19.01,
+      "disp_max_mm": 0.9496,
+      "reaction_N": [
+        0.0,
+        0.0,
+        0.45
+      ],
+      "sf_p995": 6.51,
+      "eq_err_pct": 0.0
+    },
+    "disp_diff_pct": 0.0,
+    "vm_diff_pct": 14.37
+  },
+  {
+    "tag": "case1b_boom_2N",
+    "title": "加固尾撑鞍座 (重击 2.0N)",
+    "limit_mpa": 45.0,
+    "total_load_N": [
+      0.0,
+      0.0,
+      -2.0
+    ],
+    "calculix": {
+      "engine": "CalculiX 2.24 (C3D10)",
+      "ndofs": 5589,
+      "nelems": 777,
+      "solve_s": 0.13,
+      "vm_p995_mpa": 35.88,
+      "vm_max_mpa": 97.9,
+      "disp_max_mm": 4.2206,
+      "reaction_N": [
+        -0.0,
+        -0.0,
+        2.0
+      ],
+      "sf_p995": 1.25,
+      "eq_err_pct": 0.0
+    },
+    "ngsolve": {
+      "engine": "NGSolve 6.2.2608 (H1 p=2)",
+      "ndofs": 5589,
+      "nelems": 777,
+      "solve_s": 0.14,
+      "vm_p995_mpa": 30.71,
+      "vm_max_mpa": 84.49,
+      "disp_max_mm": 4.2206,
+      "reaction_N": [
+        0.0,
+        0.0,
+        2.0
+      ],
+      "sf_p995": 1.47,
+      "eq_err_pct": 0.0
+    },
+    "disp_diff_pct": 0.0,
+    "vm_diff_pct": 14.41
+  },
+  {
+    "tag": "case2_wing_boss",
+    "title": "主翼尾撑凸台 (6G双销力偶)",
+    "limit_mpa": 45.0,
+    "total_load_N": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "calculix": {
+      "engine": "CalculiX 2.24 (C3D10)",
+      "ndofs": 8100,
+      "nelems": 1351,
+      "solve_s": 0.22,
+      "vm_p995_mpa": 7.25,
+      "vm_max_mpa": 17.57,
+      "disp_max_mm": 1.0895,
+      "reaction_N": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sf_p995": 6.21,
+      "eq_err_pct": 0.0
+    },
+    "ngsolve": {
+      "engine": "NGSolve 6.2.2608 (H1 p=2)",
+      "ndofs": 8100,
+      "nelems": 1351,
+      "solve_s": 0.2,
+      "vm_p995_mpa": 7.02,
+      "vm_max_mpa": 13.64,
+      "disp_max_mm": 1.0895,
+      "reaction_N": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sf_p995": 6.41,
+      "eq_err_pct": 0.0
+    },
+    "disp_diff_pct": 0.0,
+    "vm_diff_pct": 3.17
+  },
+  {
+    "tag": "case3_h2s_wing_4g",
+    "title": "H2S一体中翼 (4G拉起)",
+    "limit_mpa": 45.0,
+    "total_load_N": [
+      0.0,
+      0.0,
+      2.34
+    ],
+    "calculix": {
+      "engine": "CalculiX 2.24 (C3D10)",
+      "ndofs": 33681,
+      "nelems": 5495,
+      "solve_s": 0.92,
+      "vm_p995_mpa": 4.58,
+      "vm_max_mpa": 64.47,
+      "disp_max_mm": 0.3324,
+      "reaction_N": [
+        0.0,
+        -0.0,
+        -2.34
+      ],
+      "sf_p995": 9.83,
+      "eq_err_pct": 0.0
+    },
+    "ngsolve": {
+      "engine": "NGSolve 6.2.2608 (H1 p=2)",
+      "ndofs": 33681,
+      "nelems": 5495,
+      "solve_s": 0.76,
+      "vm_p995_mpa": 3.47,
+      "vm_max_mpa": 15.34,
+      "disp_max_mm": 0.3324,
+      "reaction_N": [
+        -0.0,
+        -0.0,
+        -2.34
+      ],
+      "sf_p995": 12.97,
+      "eq_err_pct": 0.0
+    },
+    "disp_diff_pct": 0.0,
+    "vm_diff_pct": 24.24
+  },
+  {
+    "tag": "case4_h2s_fus_6g",
+    "title": "H2S一体机身 (6G扎地)",
+    "limit_mpa": 45.0,
+    "total_load_N": [
+      0.0,
+      0.0,
+      -1.32
+    ],
+    "calculix": {
+      "engine": "CalculiX 2.24 (C3D10)",
+      "ndofs": 771720,
+      "nelems": 159905,
+      "solve_s": 64.44,
+      "vm_p995_mpa": 20.2,
+      "vm_max_mpa": 338.77,
+      "disp_max_mm": 9.6309,
+      "reaction_N": [
+        -0.0,
+        -0.0,
+        1.32
+      ],
+      "sf_p995": 2.23,
+      "eq_err_pct": 0.0
+    },
+    "ngsolve": {
+      "engine": "NGSolve 6.2.2608 (H1 p=2)",
+      "ndofs": 771720,
+      "nelems": 159905,
+      "solve_s": 32.84,
+      "vm_p995_mpa": 29.03,
+      "vm_max_mpa": 803.66,
+      "disp_max_mm": 9.6309,
+      "reaction_N": [
+        0.0,
+        0.0,
+        1.32
+      ],
+      "sf_p995": 1.55,
+      "eq_err_pct": 0.0
+    },
+    "disp_diff_pct": 0.0,
+    "vm_diff_pct": 43.71
+  },
+  {
+    "tag": "case5_p2s_w02a_4g",
+    "title": "P2S中翼02a (4G对标)",
+    "limit_mpa": 45.0,
+    "total_load_N": [
+      0.0,
+      0.0,
+      2.41
+    ],
+    "calculix": {
+      "engine": "CalculiX 2.24 (C3D10)",
+      "ndofs": 45186,
+      "nelems": 7302,
+      "solve_s": 2.07,
+      "vm_p995_mpa": 15.21,
+      "vm_max_mpa": 78.1,
+      "disp_max_mm": 9.4539,
+      "reaction_N": [
+        0.0,
+        0.0,
+        -2.41
+      ],
+      "sf_p995": 2.96,
+      "eq_err_pct": 0.0
+    },
+    "ngsolve": {
+      "engine": "NGSolve 6.2.2608 (H1 p=2)",
+      "ndofs": 45186,
+      "nelems": 7302,
+      "solve_s": 1.69,
+      "vm_p995_mpa": 8.72,
+      "vm_max_mpa": 125.05,
+      "disp_max_mm": 9.4539,
+      "reaction_N": [
+        -0.0,
+        0.0,
+        -2.41
+      ],
+      "sf_p995": 5.16,
+      "eq_err_pct": 0.0
+    },
+    "disp_diff_pct": 0.0,
+    "vm_diff_pct": 42.67
+  }
+]

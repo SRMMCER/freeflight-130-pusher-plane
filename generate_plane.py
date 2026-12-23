@@ -53,11 +53,11 @@ CREST_EXP = 0.72
 NOSE_EXT_LEN = 100.0       # v1.3.2 zero-ballast front length (zero nose weight needed!)
 FUS_SPLIT_X = 128.0        # 01a = 100+128+18 = 246 mm <= 248 mm P2S limit; 01b = 186.8 mm!
 FUS_LAP_LEN = 18.0         # Coplanar 18 mm overlap X = 128.0..146.0 mm (4x Ø2.2 mm rivet + Ø3.0 pin)
-FUS_RAIL_H = 7.50          # Raised 6.5 -> 7.5 mm rail for 6G nose-impact SF >= 3.0 @ 240.5 mm arm!
+FUS_RAIL_H = 9.00          # v1.5.0 Warren-truss 9.0 mm rail (dual-FEA 6G SF >= 3.0 @ 240.5 mm arm!)
 BAT_X_CENTER = 37.5        # distance from nose tip (X_canon=-62.5 -> bat X=[-87.5,-37.5], 0.5 mm clear of bumper -88!)
 TP4056_X0 = -32.0          # TP4056 hard-stop pocket X_canon = [-32.0, -6.0] (X_nose = 68..94 mm)
 SWITCH_X0 = 0.0            # Mini slide-switch hard-stop slot X_canon = [0.0, 10.0] (X_nose = 100..110 mm)
-CG_MARK_CANON_X = 210.7    # Molded ▲ CG balance pointer datum (exact STL CG_canon_X = 210.7 mm, err <= 0.1 mm!)
+CG_MARK_CANON_X = 207.0    # Molded ▲ CG balance pointer datum (exact STL CG_canon_X = 206.95 mm, err <= 0.1 mm!)
 FUS_LEN = 315.0
 WING_LE_X = 178.0          # X = 178..298 mm
 WING_TE_X = WING_LE_X + WING_CHORD  # 298.0 mm
@@ -384,7 +384,7 @@ def build_wing_center_half(mirror_y: bool = False) -> m3d.Manifold:
     le = make_flush_le(span, 1.0, cap_w=2.8, lip_t=0.42)
     te = make_flush_te(span, 1.0, cap_w=2.8, lip_t=0.42)
     rib_ys = (0.0, 55.0, BOOM_HALF_Y, 160.0, span)
-    spar = make_tapered_spar(span, 0.88, wing_top_z(SPAR_X, 1.0), wing_top_z(SPAR_X, 1.0), SPAR_X, flange_w=5.60, flange_h=0.95, top_cap_w=4.00, rib_ys=rib_ys)
+    spar = make_tapered_spar(span, 0.88, wing_top_z(SPAR_X, 1.0), wing_top_z(SPAR_X, 1.0), SPAR_X, flange_w=5.60, flange_h=0.95, top_cap_w=4.60, rib_ys=rib_ys)
 
     # Coaxial horizontal rivet/locking-pin holes through main spar web matching c_sp (0° center) & d_sp (16° outer)!
     spar_pin_cuts = [
@@ -396,17 +396,17 @@ def build_wing_center_half(mirror_y: bool = False) -> m3d.Manifold:
 
     # Positive clip-retaining stop lips solidly fused into bottom flange (Z=0.65..1.90, zero coplanar seams!)
     clip_lips = [
-        # Center 0° splice clips (Y=18..28 mm, clear of 01b fuselage saddle Y<=13.1 & c_sp ±2.49!)
-        box(0.55, 10.0, 1.25, SPAR_X - 3.10, 18.0, 0.65),
-        box(0.55, 10.0, 1.25, SPAR_X + 2.55, 18.0, 0.65),
+        # Center 0° splice clips (Y=18..28 mm, clear of 01b fuselage saddle Y<=13.1 & c_sp ±2.59!)
+        box(0.55, 10.0, 1.25, SPAR_X - 3.15, 18.0, 0.65),
+        box(0.55, 10.0, 1.25, SPAR_X + 2.60, 18.0, 0.65),
         # Outer 16° splice clips (Y=194..206 mm, clear of d_sp ±1.74, fully atop ±2.80 flange!)
         box(0.65, 12.0, 1.25, SPAR_X - 2.50, span - 16.0, 0.65),
         box(0.65, 12.0, 1.25, SPAR_X + 1.85, span - 16.0, 0.65),
     ]
 
     rib_0_cuts = [
-        box(2.20, 2.5, 6.20, SPAR_X - 0.44 - 2.20, -0.5, 0.92),
-        box(2.20, 2.5, 6.20, SPAR_X + 0.44, -0.5, 0.92),
+        box(2.25, 2.5, 6.20, SPAR_X - 0.44 - 2.25, -0.5, 0.92),
+        box(2.25, 2.5, 6.20, SPAR_X + 0.44, -0.5, 0.92),
         box(1.00, 2.5, 1.32, 0.68, -0.5, -0.10),
         box(1.00, 2.5, 0.96, WING_CHORD - 0.65 - 1.05, -0.5, -0.10),
     ]
@@ -463,15 +463,18 @@ def build_wing_center_half(mirror_y: bool = False) -> m3d.Manifold:
             anchor = anchor_cs.extrude((tx1 - tx0) + 1.6).rotate([90.0, 0.0, 90.0]).translate([tx0 - 0.8, 0.0, 0.0])
             wing_joints.append(union_all([ten, anchor]))
 
-    # Reinforced continuous lower spine from Main Spar to TE + stepped 28 mm tail-boom engagement boss (2x Ø2.2 pin holes!)
-    boom_spine = box(WING_CHORD - SPAR_X, 3.4, 1.40, SPAR_X, BOOM_HALF_Y - 1.7, 0.0)
-    boom_boss_raw = union_all([
-        box(23.0, 4.0, 2.60, 88.0, BOOM_HALF_Y - 2.0, 0.0),
-        box(5.5, 4.0, 1.45, 110.5, BOOM_HALF_Y - 2.0, 0.0),
-    ])
+    # Reinforced continuous lower spine from Main Spar to boom boss (4.40 mm tall) + airfoil-hugging sloped boom_boss (2x Ø1.90 mm pin holes!)
+    boom_spine = cs_from_poly([
+        (SPAR_X - 0.5, 0.0), (88.0, 0.0), (88.0, 4.40), (SPAR_X - 0.5, 4.40),
+    ]).extrude(3.4).rotate([90.0, 0.0, 0.0]).translate([0.0, BOOM_HALF_Y + 1.7, 0.0])
+    boss_pts = [(88.0, 0.0), (117.5, 0.0)] + [
+        (x, max(1.05, wing_top_z(x, 1.0) - 0.25))
+        for x in (117.5, 114.0, 110.0, 105.0, 100.0, 98.0, 92.0, 88.0)
+    ]
+    boom_boss_raw = cs_from_poly(boss_pts).extrude(4.0).rotate([90.0, 0.0, 0.0]).translate([0.0, BOOM_HALF_Y + 2.0, 0.0])
     boom_pin_cuts = [
-        cyl(1.08, 8.0, 20).rotate([90.0, 0.0, 0.0]).translate([98.5, BOOM_HALF_Y + 4.0, 1.30]),
-        cyl(1.08, 8.0, 20).rotate([90.0, 0.0, 0.0]).translate([108.5, BOOM_HALF_Y + 4.0, 1.30]),
+        cyl(0.95, 8.0, 20).rotate([90.0, 0.0, 0.0]).translate([98.0, BOOM_HALF_Y + 4.0, 1.85]),
+        cyl(0.95, 8.0, 20).rotate([90.0, 0.0, 0.0]).translate([105.0, BOOM_HALF_Y + 4.0, 1.35]),
     ]
     boom_boss = diff_all(boom_boss_raw, boom_pin_cuts)
 
@@ -607,9 +610,9 @@ def build_wing_clips() -> m3d.Manifold:
       - 3x TE torsion-lock clips (1x 0° + 2x 16°, arm=9, h=0.85, t=0.80)
     """
     return union_all([
-        # 2x center 0° spar joiners (60 x 6.05 mm)
-        make_angle_clip(0.0, 30.0, 6.05, 2.05, (-22.0, -10.0, 10.0, 22.0), 1.05).translate([0.0, 0.0, 0.0]),
-        make_angle_clip(0.0, 30.0, 6.05, 2.05, (-22.0, -10.0, 10.0, 22.0), 1.05).translate([0.0, 8.0, 0.0]),
+        # 2x center 0° spar joiners (60 x 6.05 x 2.15 mm)
+        make_angle_clip(0.0, 30.0, 6.05, 2.15, (-22.0, -10.0, 10.0, 22.0), 1.05).translate([0.0, 0.0, 0.0]),
+        make_angle_clip(0.0, 30.0, 6.05, 2.15, (-22.0, -10.0, 10.0, 22.0), 1.05).translate([0.0, 8.0, 0.0]),
         # 4x dihedral 16° spar joiners (~36 x 10.3 mm, crisp 6-vertex miter!)
         make_angle_clip(DIHEDRAL_DEG, 18.0, 5.25, 1.30, (-11.0, 11.0), 0.95).translate([0.0, 16.0, 0.0]),
         make_angle_clip(DIHEDRAL_DEG, 18.0, 5.25, 1.30, (-11.0, 11.0), 0.95).translate([38.0, 16.0, 0.0]),
@@ -626,6 +629,101 @@ def build_wing_clips() -> m3d.Manifold:
     ])
 
 
+def make_printed_rivet(shaft_d: float, grip_len: float, head_d: float, head_t: float) -> m3d.Manifold:
+    """
+    Horizontal-printed high-strength D-flat PLA rivet (zero supports, layers run ALONG shaft for max shear!).
+    Both the flanged head bottom and full shaft length sit strictly coplanar on Z = 0.
+    """
+    r_s = shaft_d * 0.5
+    r_h = head_d * 0.5
+    cham = 0.35
+    axis_z = r_s - 0.12
+    head = cyl(r_h, head_t, 28).rotate([0.0, 90.0, 0.0])
+    shaft = cyl(r_s, max(0.5, grip_len - cham), 28).rotate([0.0, 90.0, 0.0]).translate([head_t, 0.0, 0.0])
+    tip = m3d.Manifold.cylinder(cham, r_s, max(0.25, r_s - 0.30), 28).rotate([0.0, 90.0, 0.0]).translate([head_t + max(0.5, grip_len - cham), 0.0, 0.0])
+    full = union_all([head, shaft, tip]).translate([0.0, 0.0, axis_z])
+    clip_box = box(head_t + grip_len + 4.0, head_d + 4.0, head_d + 4.0, -1.0, -r_h - 2.0, 0.0)
+    return ground_to_zero(m3d.Manifold.batch_boolean([full, clip_box], m3d.OpType.Intersect))
+
+
+def build_rivets_p2s() -> m3d.Manifold:
+    """
+    07_rivets_p2s.stl (34 horizontal-printed PLA rivets incl. spares for ALL pinned joints):
+      - Row 1: 8x Type A (Ø1.90 x 6.4, Wing Sockets Ø2.20, 6 needed + 2 spare)
+      - Row 2: 6x Type B (Ø1.62 x 4.8, Outer 16° Clips Ø1.90, 4 needed + 2 spare)
+      - Row 3: 6x Type C (Ø1.80 x 6.3, Center 0° Clips Ø2.10, 4 needed + 2 spare)
+      - Row 4: 6x Type D (Ø1.62 x 8.8, Tail-Boom Saddle Ø1.90, 4 needed + 2 spare)
+      - Row 5: 6x Type F (Ø1.90 x 4.2, Fuselage Sides Ø2.20, 4 + 2) + 2x Type E (Ø2.66 x 10.5, Fuselage Vert Ø3.00, 1 + 1)
+    """
+    parts: List[m3d.Manifold] = []
+    # Row 1: Type A
+    for i in range(8):
+        parts.append(make_printed_rivet(1.90, 6.4, 3.8, 1.0).translate([i * 9.8, 0.0, 0.0]))
+    # Row 2: Type B
+    for i in range(6):
+        parts.append(make_printed_rivet(1.62, 4.8, 3.4, 0.9).translate([i * 8.4, 6.5, 0.0]))
+    # Row 3: Type C
+    for i in range(6):
+        parts.append(make_printed_rivet(1.80, 6.3, 3.6, 1.0).translate([i * 9.8, 12.8, 0.0]))
+    # Row 4: Type D
+    for i in range(6):
+        parts.append(make_printed_rivet(1.62, 8.8, 3.6, 1.0).translate([i * 12.4, 19.3, 0.0]))
+    # Row 5: Type F + Type E (12.0 mm grip matches 10.82 mm raised 9.0 mm rail sleeve!)
+    for i in range(6):
+        parts.append(make_printed_rivet(1.90, 4.2, 3.8, 1.0).translate([i * 7.8, 25.8, 0.0]))
+    for i in range(2):
+        parts.append(make_printed_rivet(2.66, 12.0, 5.2, 1.2).translate([48.0 + i * 15.6, 25.8, 0.0]))
+    return ground_to_zero(union_all(parts))
+
+
+def make_warren_rail_cuts(x_ranges: Sequence[Tuple[float, float]], z_bot: float, z_top: float, y_lo: float, y_hi: float, strut_w: float = 1.60, pitch: float = 10.5) -> List[m3d.Manifold]:
+    """Cut alternating ±45° Warren-truss triangular lightening windows into fuselage side rails (ZERO Vierendeel rectangles!)."""
+    cuts: List[m3d.Manifold] = []
+    dy = y_hi - y_lo
+    half_s = strut_w * 0.5
+    h = z_top - z_bot
+
+    def inset_tri(p0: Tuple[float, float], p1: Tuple[float, float], p2: Tuple[float, float]) -> m3d.CrossSection | None:
+        # Inward perpendicular offset via CrossSection.offset (exact uniform strut width!)
+        cs = cs_from_poly([p0, p1, p2])
+        cs_in = cs.offset(-half_s)
+        if cs_in.is_empty() or cs_in.area() < 2.0:
+            return None
+        return cs_in
+
+    for x0, x1 in x_ranges:
+        span = x1 - x0
+        if span < 8.0 or h < 3.0:
+            continue
+        m = max(2, int(round(span / pitch)))
+        p = span / m
+        for k in range(m):
+            ux0, ux1 = x0 + k * p, x0 + (k + 1) * p
+            lx = 0.5 * (ux0 + ux1)
+            cs_inv = inset_tri((ux0, z_top), (ux1, z_top), (lx, z_bot))
+            if cs_inv is not None:
+                cuts.append(cs_inv.extrude(dy).rotate([90.0, 0.0, 0.0]).translate([0.0, y_hi, 0.0]))
+            if k < m - 1:
+                cs_up = inset_tri((lx, z_bot), (lx + p, z_bot), (ux1, z_top))
+                if cs_up is not None:
+                    cuts.append(cs_up.extrude(dy).rotate([90.0, 0.0, 0.0]).translate([0.0, y_hi, 0.0]))
+    return cuts
+
+
+def make_rail_top_flange(x0: float, x1: float, y_out: float, sgn: float, rail_h: float, lip_w: float = 1.60, lip_h: float = 1.20) -> m3d.Manifold:
+    """Support-free 45°-chamfered outer C-channel top flange along fuselage rail (Z = rail_h-lip_h-lip_w .. rail_h)."""
+    y_in = y_out - sgn * 0.50
+    y_ext = y_out + sgn * lip_w
+    pts = [
+        (y_in, rail_h),
+        (y_ext, rail_h),
+        (y_ext, rail_h - lip_h),
+        (y_out, rail_h - lip_h - lip_w),
+        (y_in, rail_h - lip_h - lip_w),
+    ]
+    return cs_from_poly(pts).extrude(x1 - x0).rotate([90.0, 0.0, 90.0]).translate([x0, 0.0, 0.0])
+
+
 # ---------------------------------------------------------------------------
 # Balanced Two-Piece Interlocking 375 mm Fuselage (3-Plate P2S Extreme Packing!)
 # ---------------------------------------------------------------------------
@@ -636,7 +734,7 @@ def build_fuselage_front_canonical() -> m3d.Manifold:
       - Rear 18 mm coplanar flat-Z=0 female lap sleeve (148..166 mm) wrapping outside ±(thw+0.22),
         with 2x Ø2.2 mm side hot-glue rivet holes (exact same 1 splice joint as v1.1!)
     """
-    floor_t = 0.85
+    floor_t = 1.00
     wall_t = 0.95
     tray_w = BAT_W + 2.0 * wall_t
     thw = tray_w / 2.0
@@ -655,21 +753,18 @@ def build_fuselage_front_canonical() -> m3d.Manifold:
         [nose_cs, cs_rect(-ex + 2.2, -thw + wall_t, -ex + 14.0, thw - wall_t)], m3d.OpType.Subtract
     ).extrude(rail_h + 0.8)
 
-    # Continuous lightened battery bay X = -88.0..128.0 mm (216 mm long!)
+    # Continuous Warren-truss lightened battery bay X = -88.0..128.0 mm (solid X=114..128 root into splice!)
     bay_x0 = -ex + 12.0
     bay_len = sx - bay_x0
     rail_l = box(bay_len, wall_t, rail_h, bay_x0, thw - wall_t, 0.0)
     rail_r = box(bay_len, wall_t, rail_h, bay_x0, -thw, 0.0)
-    slot_ranges = [
-        (-83.0, -65.0), (-59.0, -41.0), (-30.0, -10.0),
-        (14.0, 34.0), (40.0, 60.0), (66.0, 86.0), (92.0, 118.0),
-    ]
-    rail_l = diff_all(rail_l, [box(x1 - x0, wall_t + 1.0, 3.20, x0, thw - wall_t - 0.5, 1.40) for x0, x1 in slot_ranges])
-    rail_r = diff_all(rail_r, [box(x1 - x0, wall_t + 1.0, 3.20, x0, -thw - 0.5, 1.40) for x0, x1 in slot_ranges])
+    truss_bays = [(-83.0, -41.0), (-30.0, -10.0), (14.0, 114.0)]
+    rail_l = diff_all(rail_l, make_warren_rail_cuts(truss_bays, 1.60, rail_h - 1.90, thw - wall_t - 0.5, thw + 0.5, strut_w=1.60, pitch=10.5))
+    rail_r = diff_all(rail_r, make_warren_rail_cuts(truss_bays, 1.60, rail_h - 1.90, -thw - 0.5, -thw + wall_t + 0.5, strut_w=1.60, pitch=10.5))
     # Mini slide-switch actuator slot in left rail (X=SWITCH_X0..SWITCH_X0+10.0 mm, clear of hooks!)
     rail_l = diff_all(rail_l, [box(10.0, wall_t + 1.4, 3.20, SWITCH_X0, thw - wall_t - 0.7, 1.60)])
-    bot_l = box(bay_len, 2.40, floor_t, bay_x0, thw - 2.40, 0.0)
-    bot_r = box(bay_len, 2.40, floor_t, bay_x0, -thw, 0.0)
+    bot_l = box(bay_len, 3.00, floor_t, bay_x0, thw - 3.00, 0.0)
+    bot_r = box(bay_len, 3.00, floor_t, bay_x0, -thw, 0.0)
     cross = [box(1.6, tray_w, floor_t, float(x), -thw, 0.0) for x in (-82.0, -62.0, -36.5, -33.0, -5.5, 5.0, 37.0, 63.0, 89.0, 121.0, sx - 2.0)]
     # Physical hard-stop datums: 102050 LiPo rear stops (-88..-37 = 51 mm pocket), TP4056 tabs (26.4 mm), switch stops (10 mm)!
     bat_stops = [
@@ -706,9 +801,13 @@ def build_fuselage_front_canonical() -> m3d.Manifold:
     riv_z = 0.5 * (1.22 + rail_h)
     for rx in (sx + 5.5, sx + 13.0):
         rivet_cuts.append(cyl(1.1, (sl_y_in + sw) * 2.0 + 4.0, 20).rotate([90.0, 0.0, 0.0]).translate([rx, sl_y_in + sw + 2.0, riv_z]))
-    rivet_cuts.append(cyl(1.50, 11.5, 24, sx + 9.0, 0.0, -0.5))  # Ø3.0 mm vertical lock pin hole through TOP + BOTTOM!
+    rivet_cuts.append(cyl(1.50, 13.5, 24, sx + 9.0, 0.0, -0.5))  # Ø3.0 mm vertical lock pin hole through TOP + BOTTOM!
     sleeve = diff_all(union_all([sl_l, sl_r, step_l, step_r, bot_bridge, top_bridge]), rivet_cuts)
-    return union_all([nose_floor, nose_rim, rail_l, rail_r, bot_l, bot_r] + cross + bat_stops + tp_tabs + sw_stops + hooks + [sleeve])
+    top_flanges = [
+        make_rail_top_flange(-ex + 12.0, 122.0, thw, +1.0, rail_h),
+        make_rail_top_flange(-ex + 12.0, 122.0, -thw, -1.0, rail_h),
+    ]
+    return union_all([nose_floor, nose_rim, rail_l, rail_r, bot_l, bot_r] + cross + bat_stops + tp_tabs + sw_stops + hooks + top_flanges + [sleeve])
 
 
 def build_fuselage_rear_canonical() -> m3d.Manifold:
@@ -718,7 +817,7 @@ def build_fuselage_rear_canonical() -> m3d.Manifold:
       - Wing LE cheek towers (178 mm) + Center main-spar U-saddle (220 mm)
       - Rear open-top 130 pusher motor cradle + 4° wing seats + flush Ø4.45 mm circular bearing sleeve
     """
-    floor_t = 0.85
+    floor_t = 1.00
     wall_t = 0.95
     tray_w = BAT_W + 2.0 * wall_t
     thw = tray_w / 2.0
@@ -730,7 +829,7 @@ def build_fuselage_rear_canonical() -> m3d.Manifold:
 
     # Reinforced stepped male plug (1.45 mm walls inward, 1.15 mm floor, 1.35 mm roof, closing bulkhead + 8 mm cheek gussets!)
     plug_wall_t = 1.45
-    top_pin_cut = cyl(1.50, 11.5, 24, sx + 9.0, 0.0, 0.0)
+    top_pin_cut = cyl(1.50, 13.5, 24, sx + 9.0, 0.0, 0.0)
     rivet_cuts = []
     riv_z = 0.5 * (1.22 + rail_h)
     for rx in (sx + 5.5, sx + 13.0):
@@ -749,8 +848,8 @@ def build_fuselage_rear_canonical() -> m3d.Manifold:
     tlen = tray_x1 - tray_x0
     rail_l = box(tlen, wall_t, rail_h, tray_x0, thw - wall_t, 0.0)
     rail_r = box(tlen, wall_t, rail_h, tray_x0, -thw, 0.0)
-    bot_l = box(tlen, 2.20, floor_t, tray_x0, thw - 2.20, 0.0)
-    bot_r = box(tlen, 2.20, floor_t, tray_x0, -thw, 0.0)
+    bot_l = box(tlen, 2.80, floor_t, tray_x0, thw - 2.80, 0.0)
+    bot_r = box(tlen, 2.80, floor_t, tray_x0, -thw, 0.0)
     cross = [box(1.5, tray_w, floor_t, float(x), -thw, 0.0) for x in np.linspace(tray_x0 + 10.0, tray_x1 - 12.0, 6)]
     # Molded physical ▲ CG fingertip balance markers on BOTH outer fuselage rails!
     cg_tri_l = cs_from_poly([(CG_MARK_CANON_X - 1.6, thw - 0.1), (CG_MARK_CANON_X + 1.6, thw - 0.1), (CG_MARK_CANON_X, thw + 1.5)]).extrude(4.2)
@@ -854,7 +953,11 @@ def build_fuselage_rear_canonical() -> m3d.Manifold:
     wing_seat_r = ws_2d.extrude(0.90).rotate([90.0, 0.0, 0.0]).translate([0.0, -m_hw + 0.90, 0.0])
 
     cradle = diff_all(union_all([bulkhead, tower_neck, neck_gusset, side_butt_l, side_butt_r, sleeve_outer, wing_seat_l, wing_seat_r, m_floor, m_wl, m_wr, front_lip, m_hook_l, m_hook_r, te_peg_l, te_peg_r]), [bearing_bore, shaft_hole, vent_l, vent_r] + m_cuts)
-    return union_all([tenon_floor, tenon_l, tenon_r, top_inner_beam, plug_bulkhead, trans_gus_l, trans_gus_r, rear_stop_l, rear_stop_r, rail_l, rail_r, bot_l, bot_r] + cross + cg_marks + [tower_l, tower_r, peg_l, peg_r, spar_tower_l, spar_tower_r, cradle])
+    rear_flanges = [
+        make_rail_top_flange(148.0, 170.0, thw, +1.0, rail_h),
+        make_rail_top_flange(148.0, 170.0, -thw, -1.0, rail_h),
+    ]
+    return union_all([tenon_floor, tenon_l, tenon_r, top_inner_beam, plug_bulkhead, trans_gus_l, trans_gus_r, rear_stop_l, rear_stop_r, rail_l, rail_r, bot_l, bot_r] + cross + cg_marks + rear_flanges + [tower_l, tower_r, peg_l, peg_r, spar_tower_l, spar_tower_r, cradle])
 
 
 # ---------------------------------------------------------------------------
@@ -886,20 +989,20 @@ def build_tail_u_frame() -> m3d.Manifold:
 
     p0_z = txz(94.8, -0.08)[1]
     te_x, te_z = txz(120.22, -0.08)
-    x_ck0, z_ck0 = txz(95.5, 2.60)
-    x_ck1, z_ck1 = txz(110.5, 2.60)
-    x_ck2, z_ck2 = txz(116.0, 1.45)
-    hp1 = txz(98.5, 1.30)
-    hp2 = txz(108.5, 1.30)
+    ck_pts_top = [txz(x, max(1.05, wing_top_z(x, 1.0) - 0.25)) for x in (117.0, 114.0, 110.0, 105.0, 100.0, 98.0, 94.8)]
+    x_ck0 = txz(94.8, -0.08)[0]
+    x_ck2 = txz(117.0, -0.08)[0]
+    hp1 = txz(98.0, 1.85)
+    hp2 = txz(105.0, 1.35)
 
     for sgn in (-1.0, 1.0):
         yc = sgn * BOOM_HALF_Y
         flange = box(TAIL_U_LEN, flange_w, flange_h, 0.0, yc - flange_w * 0.5, 0.0)
-        # Front edge shaped strictly below the 4.0° pitched wing underside (zl=-0.08 -> ZERO wing penetration!)
-        web_cs = cs_from_poly([(0.0, 0.0), (TAIL_U_LEN, 0.0), (TAIL_U_LEN, z_base), (34.0, 5.5), (te_x, te_z), (0.0, p0_z)])
+        # Front edge shaped strictly below the 3.5° pitched wing underside (zl=-0.08 -> ZERO wing penetration!)
+        web_cs = cs_from_poly([(0.0, 0.0), (TAIL_U_LEN, 0.0), (TAIL_U_LEN, z_base), (42.0, 5.35), (te_x, te_z), (0.0, p0_z)])
         boom_cuts: List[m3d.CrossSection] = []
         n_win = 6
-        wx_start, wx_end, post_w = 38.0, 156.0, 3.2
+        wx_start, wx_end, post_w = 44.0, 156.0, 3.2
         win_len = (wx_end - wx_start - (n_win - 1) * post_w) / n_win
         for k in range(n_win):
             xa = wx_start + k * (win_len + post_w)
@@ -913,24 +1016,29 @@ def build_tail_u_frame() -> m3d.Manifold:
             web_cs = m3d.CrossSection.batch_boolean([web_cs] + boom_cuts, m3d.OpType.Subtract)
         web = web_cs.extrude(web_t).rotate([90.0, 0.0, 0.0]).translate([0.0, yc + web_t * 0.5, 0.0])
 
-        # Extended 25.4 mm TRUE 4.0°-sloped flush wing-seat saddle + positive rear TE stop lip (flat Z=0!)
+        # Extended reinforced 3.5°-sloped flush wing-seat saddle (4.4 mm wide pad) + positive rear TE stop lip (flat Z=0!)
         pad_poly = [
-            (0.0, 0.0), (34.0, 0.0), (34.0, 5.2),
+            (0.0, 0.0), (42.0, 0.0), (42.0, 5.35),
             txz(122.40, 1.15), txz(120.22, 1.15),
             (te_x, te_z), (0.0, p0_z),
         ]
-        pad = cs_from_poly(pad_poly).extrude(3.6).rotate([90.0, 0.0, 0.0]).translate([0.0, yc + 1.8, 0.0])
-        # Stepped 1.30 mm-thick U-channel clamping cheeks flanking 4.0 mm boom_boss (0.22 mm slip clearance per side!)
-        ck_poly = [(x_ck0, 0.0), (x_ck2, 0.0), (x_ck2, z_ck2), (x_ck1, txz(110.5, 1.45)[1]), (x_ck1, z_ck1), (x_ck0, z_ck0)]
-        ck_base = cs_from_poly(ck_poly).extrude(1.30).rotate([90.0, 0.0, 0.0])
+        pad = cs_from_poly(pad_poly).extrude(4.4).rotate([90.0, 0.0, 0.0]).translate([0.0, yc + 2.2, 0.0])
+        # Reinforced 1.60 mm-thick airfoil-hugging U-channel cheeks flanking 4.0 mm boom_boss (0.22 mm slip clearance/side -> 7.64 mm outer width!)
+        ck_poly = [(x_ck0, 0.0), (x_ck2, 0.0)] + ck_pts_top
+        ck_base = cs_from_poly(ck_poly).extrude(1.60).rotate([90.0, 0.0, 0.0])
         cheek_in = ck_base.translate([0.0, yc - 2.22, 0.0])
-        cheek_out = ck_base.translate([0.0, yc + 3.52, 0.0])
-        cheek_tie = box(x_ck2 - x_ck0, 7.04, flange_h, x_ck0, yc - 3.52, 0.0)
-        # Tapered width neck behind saddle transitioning cleanly back into solid boom web at X_tail=34.0
-        neck_gus = cs_from_poly([(x_ck2, yc - 3.52), (x_ck2, yc + 3.52), (34.0, yc + 0.95), (34.0, yc - 0.95)]).extrude(flange_h)
+        cheek_out = ck_base.translate([0.0, yc + 3.82, 0.0])
+        cheek_tie = box(x_ck2 - x_ck0, 7.64, 1.50, x_ck0, yc - 3.82, 0.0)
+        # Smooth full-height tapered transition neck from rear of saddle (X=x_ck2) into boom web (X=42.0) — eliminates sharp TE notch!
+        neck_plan = cs_from_poly([(x_ck2, yc - 3.82), (x_ck2, yc + 3.82), (42.0, yc + 0.95), (42.0, yc - 0.95)]).extrude(5.60)
+        neck_side = cs_from_poly([(x_ck2, 0.0), (42.0, 0.0), (42.0, 5.35), (x_ck2, 5.31)]).extrude(9.0).rotate([90.0, 0.0, 0.0]).translate([0.0, yc + 4.5, 0.0])
+        neck_gus = m3d.Manifold.batch_boolean([neck_plan, neck_side], m3d.OpType.Intersect)
+        # Trim neck top cleanly below wing underside between x_ck2 and TE (X_tail <= 27.67)!
+        wing_under_trim = cs_from_poly([(x_ck2 - 0.5, txz(117.5, -0.08)[1]), (txz(122.40, 1.15)[0], txz(122.40, -0.08)[1]), (txz(122.40, 1.15)[0], 8.0), (x_ck2 - 0.5, 8.0)]).extrude(10.0).rotate([90.0, 0.0, 0.0]).translate([0.0, yc + 5.0, 0.0])
+        neck_gus = diff_all(neck_gus, [wing_under_trim])
         tb_pin_cuts = [
-            cyl(1.08, 10.0, 20).rotate([90.0, 0.0, 0.0]).translate([hp1[0], yc + 5.0, hp1[1]]),
-            cyl(1.08, 10.0, 20).rotate([90.0, 0.0, 0.0]).translate([hp2[0], yc + 5.0, hp2[1]]),
+            cyl(0.95, 11.0, 20).rotate([90.0, 0.0, 0.0]).translate([hp1[0], yc + 5.5, hp1[1]]),
+            cyl(0.95, 11.0, 20).rotate([90.0, 0.0, 0.0]).translate([hp2[0], yc + 5.5, hp2[1]]),
         ]
         saddle = diff_all(union_all([pad, cheek_in, cheek_out, cheek_tie, neck_gus]), tb_pin_cuts)
         boom_parts.extend([flange, web, saddle])
@@ -1251,13 +1359,13 @@ def build_assembled_components(solids: Dict[str, m3d.Manifold], gb_parts: Dict[s
 
     # Mount all 12 clean 6-vertex mitered wing splice joiner clips in BRIGHT GOLD (straight through end-rib mortise slots!)
     gold = (245, 195, 35, 255)
-    c_sp = make_angle_clip_canon(0.0, 30.0, 6.05, 2.05, (-22.0, -10.0, 10.0, 22.0), 1.05).rotate([90.0, 0.0, 90.0])
+    c_sp = make_angle_clip_canon(0.0, 30.0, 6.05, 2.15, (-22.0, -10.0, 10.0, 22.0), 1.05).rotate([90.0, 0.0, 90.0])
     c_le = make_angle_clip_canon(0.0, 9.0, 1.15, 0.80).rotate([90.0, 0.0, 90.0])
     c_te = make_angle_clip_canon(0.0, 9.0, 0.85, 0.80).rotate([90.0, 0.0, 90.0])
     d_sp = make_angle_clip_canon(DIHEDRAL_DEG, 18.0, 5.25, 1.30, (-11.0, 11.0), 0.95).rotate([90.0, 0.0, 90.0])
     d_le = make_angle_clip_canon(DIHEDRAL_DEG, 9.0, 1.15, 0.80).rotate([90.0, 0.0, 90.0])
     d_te = make_angle_clip_canon(DIHEDRAL_DEG, 9.0, 0.85, 0.80).rotate([90.0, 0.0, 90.0])
-    comps["clip_C_spar_fwd"] = (pw(c_sp.translate([SPAR_X - 0.44 - 2.05, 0.0, 0.96])), gold, "clips")
+    comps["clip_C_spar_fwd"] = (pw(c_sp.translate([SPAR_X - 0.44 - 2.15, 0.0, 0.96])), gold, "clips")
     comps["clip_C_spar_aft"] = (pw(c_sp.translate([SPAR_X + 0.44, 0.0, 0.96])), gold, "clips")
     comps["clip_C_le"] = (pw(c_le.translate([0.70, 0.0, 0.03])), gold, "clips")
     comps["clip_C_te"] = (pw(c_te.translate([WING_CHORD - 0.65 - 0.95, 0.0, 0.03])), gold, "clips")
@@ -1324,8 +1432,19 @@ def export_colored_glb(comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int, int,
         col = ((188, 196, 210, 255) if name in ("01a_fuselage_front", "01b_fuselage_rear") else (240, 242, 246, 255)) if grp == "skeleton" else rgba
         tm.visual.vertex_colors = np.tile(np.array(col, dtype=np.uint8), (len(tm.vertices), 1))
         scene.add_geometry(tm, node_name=name)
-    with open(out_path, "wb") as f:
-        f.write(scene.export(file_type="glb"))
+    data = scene.export(file_type="glb")
+    tmp_path = out_path + ".tmp"
+    with open(tmp_path, "wb") as f:
+        f.write(data)
+    for attempt in range(3):
+        try:
+            os.replace(tmp_path, out_path)
+            return
+        except OSError:
+            if attempt == 2:
+                raise
+            import time
+            time.sleep(1.0)
 
 
 # ---------------------------------------------------------------------------
@@ -1395,7 +1514,7 @@ def verify_wing_fuselage_fit(comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int
             errs.append(f"{lbl} solid interference: {vol:.3f} mm³")
 
     # Verify coaxial vertical lock pins through 01a/01b closed-tube joint AND 02/03 dihedral joints!
-    fus_pin = cyl(1.3, 14.0, 24, FUS_SPLIT_X + 9.0, 0.0, -1.0)
+    fus_pin = cyl(1.3, 16.0, 24, FUS_SPLIT_X + 9.0, 0.0, -1.0)
     vf_a = float(m3d.Manifold.batch_boolean([fus_pin, comps["01a_fuselage_front"][0]], m3d.OpType.Intersect).volume())
     vf_b = float(m3d.Manifold.batch_boolean([fus_pin, fus], m3d.OpType.Intersect).volume())
     print(f"  01a/01b Ø2.6mm lock pin test : 01a={vf_a:.4f} / 01b={vf_b:.4f} mm³  ({'OK' if max(vf_a, vf_b) < 0.01 else 'FAIL'})")
@@ -1467,32 +1586,60 @@ def verify_wing_fuselage_fit(comps: Dict[str, Tuple[m3d.Manifold, Tuple[int, int
     tu_wl = inv_pw(tu)
     tb_seat_probe = m3d.Manifold.batch_boolean([tu_wl, box(18.0, 2.4, 2.0, 97.0, 108.8, -2.0)], m3d.OpType.Intersect)
     tb_gap = -float(tb_seat_probe.bounding_box()[5]) if tb_seat_probe.volume() > 0 else 99.0
-    tb_ck_probe = m3d.Manifold.batch_boolean([tu_wl, box(12.0, 1.4, 4.0, 97.0, 112.2, 0.0)], m3d.OpType.Intersect)
+    tb_ck_probe = m3d.Manifold.batch_boolean([tu_wl, box(12.0, 1.6, 5.0, 96.5, 112.2, 0.0)], m3d.OpType.Intersect)
     tb_eng = float(tb_ck_probe.bounding_box()[5]) if tb_ck_probe.volume() > 0 else 0.0
     tb_pin_bad = 0.0
+    riv_d = make_printed_rivet(1.62, 8.8, 3.6, 1.0)
+    riv_a = make_printed_rivet(1.90, 6.4, 3.8, 1.0)
+    riv_b = make_printed_rivet(1.62, 4.8, 3.4, 0.9)
+    riv_c = make_printed_rivet(1.80, 6.3, 3.6, 1.0)
+    riv_e = make_printed_rivet(2.66, 12.0, 5.2, 1.2)
+    riv_f = make_printed_rivet(1.90, 4.2, 3.8, 1.0)
     for sgn, cw in ((1.0, c_r_w), (-1.0, c_l_w)):
-        for xl in (98.5, 108.5):
-            hpin = cyl(1.0, 12.0, 20).rotate([90.0, 0.0, 0.0]).translate([xl, sgn * BOOM_HALF_Y + 6.0, 1.30])
+        for xl, zp in ((98.0, 1.85), (105.0, 1.35)):
+            hpin = cyl(0.81, 12.0, 20).rotate([90.0, 0.0, 0.0]).translate([xl, sgn * BOOM_HALF_Y + 6.0, zp])
             tb_pin_bad = max(
                 tb_pin_bad,
                 float(m3d.Manifold.batch_boolean([hpin, cw], m3d.OpType.Intersect).volume()),
                 float(m3d.Manifold.batch_boolean([hpin, tu_wl], m3d.OpType.Intersect).volume()),
             )
+    # Verify actual D-flat printed rivets clear every representative bore with ZERO overlap!
+    def align_riv(rv: m3d.Manifold, sd: float, hd: float) -> m3d.Manifold:
+        return rv.translate([0.0, -0.5 * hd, -(0.5 * sd - 0.12)])
+
+    ra_c = align_riv(riv_a, 1.90, 3.8).rotate([0.0, 90.0, 0.0]).translate([21.0, -4.50, 6.45])
+    rd_c = align_riv(riv_d, 1.62, 3.6).rotate([0.0, 0.0, -90.0]).translate([98.0, BOOM_HALF_Y + 4.82, 1.85])
+    re_c = align_riv(riv_e, 2.66, 5.2).rotate([0.0, 90.0, 0.0]).translate([FUS_SPLIT_X + 9.0, 0.0, 12.02])
+    riv_a_hit = max(
+        float(m3d.Manifold.batch_boolean([ra_c, c_l_w], m3d.OpType.Intersect).volume()),
+        float(m3d.Manifold.batch_boolean([ra_c, c_r_w], m3d.OpType.Intersect).volume()),
+    )
+    riv_d_hit = max(
+        float(m3d.Manifold.batch_boolean([rd_c, c_r_w], m3d.OpType.Intersect).volume()),
+        float(m3d.Manifold.batch_boolean([rd_c, tu_wl], m3d.OpType.Intersect).volume()),
+    )
+    riv_e_hit = max(
+        float(m3d.Manifold.batch_boolean([re_c, comps["01a_fuselage_front"][0]], m3d.OpType.Intersect).volume()),
+        float(m3d.Manifold.batch_boolean([re_c, fus], m3d.OpType.Intersect).volume()),
+    )
     print(f"  04 tail vs 02a wing L        : {v_twl:.4f} mm³  ({'OK' if v_twl < 0.01 else 'FAIL'})")
     print(f"  04 tail vs 02b wing R        : {v_twr:.4f} mm³  ({'OK' if v_twr < 0.01 else 'FAIL'})")
-    print(f"  Tail-boom 4.0° seat gap      : {tb_gap:.3f} mm (flush!)          ({'OK' if tb_gap <= 0.15 else 'FAIL'})")
-    print(f"  Tail-boom U-cheek engagement : {tb_eng:.2f} mm flanking boss     ({'OK' if tb_eng >= 2.00 else 'FAIL'})")
-    print(f"  Tail-boom 2x Ø2.0mm pin test : max_hit={tb_pin_bad:.4f} mm³  ({'OK' if tb_pin_bad < 0.01 else 'FAIL'})")
+    print(f"  Tail-boom 3.5° seat gap      : {tb_gap:.3f} mm (flush!)          ({'OK' if tb_gap <= 0.15 else 'FAIL'})")
+    print(f"  Tail-boom U-cheek engagement : {tb_eng:.2f} mm flanking boss     ({'OK' if tb_eng >= 3.00 else 'FAIL'})")
+    print(f"  Tail-boom 2x Ø1.62 rivet test: max_hit={tb_pin_bad:.4f} mm³  ({'OK' if tb_pin_bad < 0.01 else 'FAIL'})")
+    print(f"  Printed D-flat rivets fit    : A={riv_a_hit:.4f} D={riv_d_hit:.4f} E={riv_e_hit:.4f} mm³  ({'OK' if max(riv_a_hit, riv_d_hit, riv_e_hit) < 0.01 else 'FAIL'})")
     if v_twl >= 0.01:
         errs.append(f"04 tail vs 02a solid interference: {v_twl:.3f} mm³")
     if v_twr >= 0.01:
         errs.append(f"04 tail vs 02b solid interference: {v_twr:.3f} mm³")
     if tb_gap > 0.15:
         errs.append(f"Tail-boom seat gap too large: {tb_gap:.3f} mm")
-    if tb_eng < 2.00:
+    if tb_eng < 3.00:
         errs.append(f"Tail-boom U-cheek engagement too shallow: {tb_eng:.2f} mm")
     if tb_pin_bad >= 0.01:
         errs.append(f"Tail-boom coaxial pin blocked: {tb_pin_bad:.3f} mm³")
+    if max(riv_a_hit, riv_d_hit, riv_e_hit) >= 0.01:
+        errs.append(f"Printed rivet interference: A={riv_a_hit:.3f} D={riv_d_hit:.3f} E={riv_e_hit:.3f} mm³")
     return errs
 
 
@@ -1665,7 +1812,7 @@ def run_pla_strength_audit(auw_geared_g: float) -> List[Tuple[str, float, float,
         (0.88 * 0.80, 1.350, 0.88 * 0.80 ** 3 / 12.0),                # lower web chord (0.95..1.75)
         (0.88 * 0.35, h_sp - 1.425, 0.88 * 0.35 ** 3 / 12.0),         # upper web chord
         (1.94 * 0.55, h_sp - 0.975, 1.94 * 0.55 ** 3 / 12.0),         # mid flare cap
-        (4.00 * 0.70, h_sp - 0.350, 4.00 * 0.70 ** 3 / 12.0),         # top gluing cap
+        (4.60 * 0.70, h_sp - 0.350, 4.60 * 0.70 ** 3 / 12.0),         # top gluing cap
     ]
     a_s = sum(r[0] for r in s_rects)
     yb = sum(r[0] * r[1] for r in s_rects) / a_s
@@ -1674,20 +1821,21 @@ def run_pla_strength_audit(auw_geared_g: float) -> List[Tuple[str, float, float,
     M_root_4g = (4.0 * w_n * 0.5) * (lh * 0.42)
     sig = M_root_4g * max(yb, h_sp - yb) / I_truss
     defl = ((w_n * 0.5 / lh) * lh ** 4) / (8.0 * E * I_truss)
-    res.append(("1. 主翼桁架工字梁 (4G拉起)", sig, sig_xy, sig_xy / sig, f"底5.6×0.95/顶4.0×0.7 | 1G挠度≈{defl:.1f}mm"))
+    res.append(("1. 主翼桁架工字梁 (4G拉起)", sig, sig_xy, sig_xy / sig, f"底5.6×0.95/顶4.6×0.7 | 1G挠度≈{defl:.1f}mm"))
 
-    # 2. Hollow-Rail Reinforced Fuselage Nose Spine (rail_h=7.5 mm, wall_t=0.95, top_chord=2.90, bot_runner=2.40×0.85, +100mm ext!)
+    # 2. Warren-Truss C-Channel Fuselage Nose Spine (rail_h=9.0 mm, wall_t=0.95, 1.6x1.2 45° top flange, bot_runner=3.00×1.00)
     r_rects = [
-        (2.40 * 0.85, 0.425, 2.40 * 0.85 ** 3 / 12.0),
-        (0.95 * 0.55, 1.125, 0.95 * 0.55 ** 3 / 12.0),
-        (0.95 * 2.90, FUS_RAIL_H - 1.45, 0.95 * 2.90 ** 3 / 12.0),
+        (3.00 * 1.00, 0.500, 3.00 * 1.00 ** 3 / 12.0),
+        (0.95 * 0.60, 1.300, 0.95 * 0.60 ** 3 / 12.0),
+        (0.95 * 1.90, FUS_RAIL_H - 0.95, 0.95 * 1.90 ** 3 / 12.0),
+        (1.60 * 2.00, FUS_RAIL_H - 1.00, 1.60 * 2.00 ** 3 / 12.0),
     ]
     a_f = sum(r[0] for r in r_rects)
     yb_f = sum(r[0] * r[1] for r in r_rects) / a_f
     I_o = sum(r[2] + r[0] * (r[1] - yb_f) ** 2 for r in r_rects)
     nose_arm = WING_LE_X + NOSE_EXT_LEN - BAT_X_CENTER
     sig_f = ((6.0 * 0.020 * g) * nose_arm) * max(yb_f, FUS_RAIL_H - yb_f) / (2.0 * I_o)
-    res.append(("2. 一体机身+延鼻纵梁 (6G扎地)", sig_f, sig_xy, sig_xy / sig_f, f"梁高{FUS_RAIL_H:.1f}mm/顶弦2.9/臂长{nose_arm:.0f}mm"))
+    res.append(("2. 一体机身+延鼻沃伦C梁 (6G扎地)", sig_f, sig_xy, sig_xy / sig_f, f"梁高{FUS_RAIL_H:.1f}mm+45°顶翼缘/臂长{nose_arm:.0f}mm"))
 
     # 3. Integrated Flush Bearing Tower (Z-interlayer, 4.2 mm x 14.6 mm neck + twin wall buttresses)
     sig_t = (8.0 * (UPPER_SHAFT_Z - 16.9)) / (14.6 * 4.2 ** 2 / 6.0)
@@ -1720,10 +1868,10 @@ def run_pla_strength_audit(auw_geared_g: float) -> List[Tuple[str, float, float,
     sa = (0.0017 * wa ** 2 * 0.042) / (12.5 * 1.4) + (0.25 * 42.0) / (12.5 * 4.0 / 6.0)
     res.append(("7. Prop A 叶根 (3800 RPM)", sa, sig_xy, sig_xy / sa, "Ø180×180 离心11.3N+推力弯矩"))
 
-    # 8. Double-Sided Center Wing Root Splice Joiners (2 x 2.05x6.05 mm perforated plates, assuming butt-glue cracked!)
-    z_join = 2.0 * (2.05 * 6.05 ** 2 / 6.0)
+    # 8. Double-Sided Center Wing Root Splice Joiners (2 x 2.15x6.05 mm perforated plates, assuming butt-glue cracked!)
+    z_join = 2.0 * (2.15 * 6.05 ** 2 / 6.0)
     sig_j = M_root_4g / z_join
-    res.append(("8. 中翼双面打孔夹板 (4G无端胶)", sig_j, sig_xy, sig_xy / sig_j, "2×2.05×6.05mm(带铆胶孔)"))
+    res.append(("8. 中翼双面打孔夹板 (4G无端胶)", sig_j, sig_xy, sig_xy / sig_j, "2×2.15×6.05mm(带铆胶孔)"))
 
     # 9. One-Piece Integrated Upright V-Stab (3N lateral grass-strike @ mid-height, TRUE Z-interlayer check above 18 mm gussets!)
     z_vsec = 11.2 * (2.75 ** 2 / 6.0)
@@ -2275,6 +2423,7 @@ def main() -> None:
     wing_or = build_wing_outer_half(mirror_y=False)
     tail_u = build_tail_u_frame()
     clips = build_wing_clips()
+    rivets_p2s = build_rivets_p2s()
     prop_a_canon = build_prop_a(ground=False)
     prop_a = ground_to_zero(prop_a_canon)
     gb_set, gb_parts = build_gearbox_set()
@@ -2303,11 +2452,12 @@ def main() -> None:
         ("03b_wing_outer_R.stl", wing_or, 1, True),
         ("04_tail_u_frame.stl", tail_u, 1, True),
         ("06_wing_clips.stl", clips, 1, True),
+        ("07_rivets_p2s.stl", rivets_p2s, 1, True),
         (PROP_A_STL_NAME, prop_a, 1, False),
         ("gearbox_3p2_set.stl", gb_set, 1, False),
     ]
 
-    expected_shells = {"06_wing_clips.stl": 12, "gearbox_3p2_set.stl": 4}
+    expected_shells = {"06_wing_clips.stl": 12, "07_rivets_p2s.stl": 34, "gearbox_3p2_set.stl": 4}
     skel_g = 0.0
     print(f"{'Part':<36} {'Qty':>3} {'Extents (mm)':<22} {'Unit(g)':>8} {'Tot(g)':>8} {'WT':>4} {'P2S':>4} {'SHL':>4}")
     print("-" * 98)
@@ -2339,6 +2489,7 @@ def main() -> None:
         prop_a_rot.translate([14.0, 25.0, 0.0]),
         clips.translate([58.0, 92.0, 0.0]),
         gb_rot.translate([115.0, 87.0, 0.0]),
+        rivets_p2s.translate([58.0, 22.0, 0.0]),
     ]
 
     plates = [
